@@ -45,7 +45,16 @@ CREATE DATABASE carnets_db OWNER carnets_user;
 #3 Dale permisos
 GRANT ALL PRIVILEGES ON DATABASE carnets_db TO carnets_user;
 
+#Si quieres empezar limpio y no te importan los datos
+python manage.py migrate carnets zero  # Revierte migraciones de carnets
+python manage.py migrate companies zero  # Revierte companies
+del carnets\migrations\0002*.py
+del companies\migrations\0001*.py
+python manage.py makemigrations
+python manage.py migrate
 
+
+DELETE FROM django_migrations WHERE app='carnets' AND name='0002_elementoplantilla_background_color_and_more';
 
 
 

@@ -17,7 +17,7 @@ class PlantillaCarnet(models.Model):
         )
     nombre = models.CharField(max_length=100)
     #empresa = models.ForeignKey('Empresa', on_delete=models.CASCADE)
-    empresa = models.CharField(max_length=100, default='Mi Empresa')
+    empresa = models.CharField(max_length=100, default='My company')
     imagen_fondo = models.ImageField(upload_to='templates/', null=True, blank=True)
     orientacion = models.CharField(max_length=1, choices=ORIENTACION_CHOICES, default='H')
     ancho_mm = models.FloatField(default=85.6)  # CR80
@@ -38,18 +38,18 @@ class PlantillaCarnet(models.Model):
 
 class ElementoPlantilla(models.Model):
     TIPO_CHOICES = [
-        ('nombre', 'Nombre'),
-        ('cargo', 'Cargo'),
-        ('empresa', 'Empresa'),
-        ('codigo', 'Código'),
-        ('qr', 'Código QR'),
-        ('foto', 'Foto'),
-        ('logo', 'Logo Empresa'),           # Nuevo
-        ('barcode', 'Código de Barras'),    # Nuevo
-        ('identificacion', 'DNI/ID'),       # Nuevo
-        ('telefono', 'Teléfono'),           # Nuevo
-        ('num_empleado', 'N° Empleado'),    # Nuevo
-        ('texto', 'Texto libre'),           # Nuevo
+        ('nombre', 'name'),
+        ('cargo', 'position'),
+        ('empresa', 'company'),
+        ('codigo', 'code'),
+        ('qr', 'QR'),
+        ('foto', 'Photo'),
+        ('logo', 'Logo'),           # Nuevo
+        ('barcode', 'Codebar'),    # Nuevo
+        ('identificacion', 'Identification'),       # Nuevo
+        ('telefono', 'Phone'),           # Nuevo
+        ('num_empleado', 'employed'),    # Nuevo
+        ('texto', 'Field Text'),           # Nuevo
     ]
 
     plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE, related_name='elementos')
@@ -65,12 +65,13 @@ class ElementoPlantilla(models.Model):
     #estilos nuevos
     font_size = models.IntegerField(default=16)
     font_family = models.CharField(max_length=50, default='Arial')
-    color = models.CharField(max_length=7, default='#000000')
+    color = models.CharField(max_length=7, default="#F8ECEC")
     background_color = models.CharField('Color fondo', max_length=7, default='', blank=True, help_text='Hex o vacío')
     font_weight = models.CharField('Grosor', max_length=10, default='normal', 
                                    choices=[('normal','Normal'), ('bold','Negrita')])
     text_align = models.CharField('Alineación', max_length=10, default='left',
                                   choices=[('left','Izquierda'), ('center','Centro'), ('right','Derecha')])
+                                  
     
     def __str__(self):
         return f"{self.get_tipo_display()} - {self.plantilla}"

@@ -3,7 +3,6 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
 from reportlab.lib import colors
-from reportlab.lib.colors import HexColor
 from barcode import Code128
 from barcode.writer import ImageWriter
 import json
@@ -63,7 +62,7 @@ def guardar_plantilla(request, pk):
                 'width': elem_data['width'],
                 'height': elem_data['height'],
                 'font_size': elem_data['font_size'],
-                'color': elem_data.get('color', '#000000'),
+                'color': elem_data.get('color', "#3A3838"),
                 'background_color': elem_data.get('background_color', ''),
                 'font_weight': elem_data.get('font_weight', 'normal'),
                 'text_align': elem_data.get('text_align', 'left'),
@@ -77,13 +76,29 @@ def guardar_plantilla(request, pk):
     
 @require_POST
 def actualizar_elemento(request):
+    """ 
     data = json.loads(request.body)
     ElementoPlantilla.objects.filter(id=data['id']).update(
         x=float(data['x']),
         y=float(data['y']),
         width=float(data['width']),
-        height=float(data['height'])
+        height=float(data['height']),
+        texto_fijo = data['texto_fijo'],
+                font_size = int(data['font_size']),
+                color = data.get('color', "#3A3838"),
+                background_color = data.get('background_color', ''),
+                font_weight = data.get('font_weight', 'normal'),
+                text_align = data.get('text_align', 'left'),
     )
+    return JsonResponse({'status': 'ok'})
+    """ 
+    data = json.loads(request.body)
+    elem = ElementoPlantilla.objects.get(id=data['id'])
+
+    for campo in ['x','y','width','height','font_size','color','background_color','font_weight','text_align','texto_fijo']:
+        if campo in data:
+            setattr(elem, campo, data[campo])
+    elem.save()
     return JsonResponse({'status': 'ok'})
 
 @require_POST
@@ -181,7 +196,7 @@ def generar_pdf_plantilla(request, pk):
             p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
 
         else:  # Textos: nombre, cargo, dni, telefono, empresa, etc
-            p.setFillColor(HexColor(elem.color or '#000000'))
+            p.setFillColor(HexColor(elem.color or "#DD8585"))
             if elem.text_align == 'center':
                 p.drawCentredString(x + ancho/2, y + alto/2 - 2, texto)
             elif elem.text_align == 'right':
