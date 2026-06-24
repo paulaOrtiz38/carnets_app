@@ -62,6 +62,7 @@ def guardar_plantilla(request, pk):
                 'width': elem_data['width'],
                 'height': elem_data['height'],
                 'font_size': elem_data['font_size'],
+                'font_family': elem_data['font_family'],
                 'color': elem_data.get('color', "#3A3838"),
                 'background_color': elem_data.get('background_color', ''),
                 'font_weight': elem_data.get('font_weight', 'normal'),
@@ -76,28 +77,18 @@ def guardar_plantilla(request, pk):
     
 @require_POST
 def actualizar_elemento(request):
-    """ 
     data = json.loads(request.body)
-    ElementoPlantilla.objects.filter(id=data['id']).update(
-        x=float(data['x']),
-        y=float(data['y']),
-        width=float(data['width']),
-        height=float(data['height']),
-        texto_fijo = data['texto_fijo'],
-                font_size = int(data['font_size']),
-                color = data.get('color', "#3A3838"),
-                background_color = data.get('background_color', ''),
-                font_weight = data.get('font_weight', 'normal'),
-                text_align = data.get('text_align', 'left'),
-    )
-    return JsonResponse({'status': 'ok'})
-    """ 
-    data = json.loads(request.body)
+    #print('Recibido:', data) # probar
     elem = ElementoPlantilla.objects.get(id=data['id'])
 
-    for campo in ['x','y','width','height','font_size','color','background_color','font_weight','text_align','texto_fijo']:
+    # Lista completa de campos que se pueden actualizar
+    campos = ['x','y','width','height','font_size','font_family','color',
+              'background_color','font_weight','text_align']
+    
+    for campo in campos:
         if campo in data:
             setattr(elem, campo, data[campo])
+
     elem.save()
     return JsonResponse({'status': 'ok'})
 
@@ -120,6 +111,27 @@ import io
 import qrcode
 from barcode import Code128
 from barcode.writer import ImageWriter
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import os
+from django.conf import settings
+
+
+FONT_DIR = os.path.join(settings.BASE_DIR, 'static', 'fonts')
+
+# Arial
+try:
+    pdfmetrics.registerFont(TTFont('Arial', os.path.join(FONT_DIR, 'arial.ttf')))
+    pdfmetrics.registerFont(TTFont('Arial-Bold', os.path.join(FONT_DIR, 'arialbd.ttf')))
+except:
+    pass  # Si no existe el archivo, ignora
+
+# Calibri  
+try:
+    pdfmetrics.registerFont(TTFont('Calibri', os.path.join(FONT_DIR, 'calibri.ttf')))
+    pdfmetrics.registerFont(TTFont('Calibri-Bold', os.path.join(FONT_DIR, 'calibrib.ttf')))
+except:
+    pass
 
 def generar_pdf_plantilla(request, pk):
     plantilla = PlantillaCarnet.objects.get(pk=pk)
@@ -157,12 +169,29 @@ def generar_pdf_plantilla(request, pk):
         # Color de texto
         p.setFillColor(HexColor(elem.color or '#000000'))
 
-        # Fuente
-        font = "Helvetica-Bold" if elem.font_weight == 'bold' else "Helvetica"
-        p.setFont(font, elem.font_size)
+        # FUENTE Y TAMAÑO - Aquí el cambio clave
+        
+        font_name = elem.font_family or 'Helvetica'       
+        
+        if elem.font_weight == 'bold':
+            if font_name == 'Helvetica':
+                font_name = 'Helvetica-Bold'
+            elif font_name == 'Times-Roman':
+                font_name = 'Times-Bold'
+            elif font_name == 'Arial':
+                font_name = 'Arial-Bold'
+            elif font_name == 'Calibri':
+                font_name = 'Calibri-Bold'
+
+        # Si la fuente no existe, usa Helvetica como fallback
+        try:
+            p.setFont(font_name, elem.font_size)
+        except:
+            p.setFont('Helvetica', elem.font_size)
 
         # Texto a mostrar según el tipo
         texto = elem.texto_fijo or ""
+
         if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
         elif elem.tipo == 'texto':
@@ -204,6 +233,13 @@ def generar_pdf_plantilla(request, pk):
             else:
                 p.drawString(x + 2, y + alto/2 - 2, texto)
 
+            ##if elem.font_size == 'center':
+
+        # Color de fondo
+        if elem.background_color and elem.background_color != '':
+            p.setFillColor(HexColor(elem.background_color))
+            p.rect(x, y, ancho, alto, fill=1, stroke=0)
+        
     p.showPage()
     p.save()
     buffer.seek(0)

@@ -64,9 +64,17 @@ class ElementoPlantilla(models.Model):
 
     #estilos nuevos
     font_size = models.IntegerField(default=16)
-    font_family = models.CharField(max_length=50, default='Arial')
+    font_family = models.CharField('Fuente', max_length=50, default='Helvetica',
+                                   choices=[
+                                       ('Helvetica', 'Helvetica'),
+                                       ('Helvetica-Bold', 'Helvetica Bold'),
+                                       ('Times-Roman', 'Times'),
+                                       ('Courier', 'Courier'),
+                                       ('Arial', 'Arial'),  # Necesita registrar TTF
+                                       ('Calibri', 'Calibri'),  # Necesita registrar TTF
+                                   ])
     color = models.CharField(max_length=7, default="#F8ECEC")
-    background_color = models.CharField('Color fondo', max_length=7, default='', blank=True, help_text='Hex o vacío')
+    background_color = models.CharField('Color fondo', max_length=7, default='',null=True, blank=True, help_text='Hex o vacío')
     font_weight = models.CharField('Grosor', max_length=10, default='normal', 
                                    choices=[('normal','Normal'), ('bold','Negrita')])
     text_align = models.CharField('Alineación', max_length=10, default='left',

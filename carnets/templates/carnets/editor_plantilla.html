@@ -38,7 +38,7 @@
             }
             .delete-btn {
                 position: absolute;
-                top: -10px; right: -10px;
+                top: -1px; right: -1px;
                 background: #dc3545; color: white;
                 border: none; border-radius: 50%;
                 width: 20px; height: 20px;
@@ -50,6 +50,16 @@
                 background: white; padding: 15px; margin-bottom: 20px;
                 border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             }
+
+            #propiedades {
+                width: 260px; background: white; padding: 15px;
+                border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                height: fit-content; 
+                display: none;
+            }
+            #propiedades label { display: block; margin: 10px 0 4px; font-weight: bold; font-size: 13px; }
+            #propiedades input, #propiedades select { width: 100%; padding: 6px; box-sizing: border-box; }
+            #propiedades button { width: 100%; padding: 8px; margin-top: 8px; }
         </style>
     </head>
     <body>
@@ -95,10 +105,10 @@
 
             <!-- CANVAS -->
             <div id="canvas" 
-                data-plantilla-id="{{ plantilla.id }}"
+               data-plantilla-id="{{ plantilla.id }}"
                 style="width: {{ canvas_w }}px; height: {{ canvas_h }}px;">
                 {% if plantilla.imagen_fondo %}
-                <img src="{{ plantilla.imagen_fondo.url }}" 
+                <img src="{{ plantilla.imagen_fondo.url }}"
                     style="width: 100%; height: 100%; position: absolute; pointer-events: none;">
                 {% endif %}
                 
@@ -107,16 +117,26 @@
                     data-id="{{ elem.id }}"
                     data-x="{{ elem.x }}" 
                     data-y="{{ elem.y }}"
+                    data-color="{{ elem.color }}"
+                    data-bg="{{elem.background_color}}"
+                    data-weight="{{ elem.font_weight }}"
+                    data-align="{{ elem.text_align }}"
+                    data-fontfamily="{{ elem.font_family }}"
                     style="left: {{ elem.x }}px; top: {{ elem.y }}px;
                             width: {{ elem.width }}px; height: {{ elem.height }}px;
                             font-size: {{ elem.font_size }}px; 
                             font-family: {{ elem.font_family }};
-                            color: {{ elem.color }};">
+                            color: {{ elem.color }};
+                            background-color: {{elem.background_color}};">
                     <button class="delete-btn" onclick="eliminarElemento({{ elem.id }}, this)">×</button>
-                    {% if elem.tipo == 'foto' %}
-                        <div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">FOTO</div>
-                    {% elif elem.tipo == 'texto_fijo' %}
-                        {{ elem.texto_fijo|default:"Texto" }}
+                    {% if elem.tipo == 'foto' or elem.tipo == 'logo' %}
+                        <div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">
+                            {{ elem.get_tipo_display }}
+                        </div>
+                    {% elif elem.tipo == 'qr' %}
+                        <div style="background:#312c2c; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>
+                    {% elif elem.tipo == 'barcode' %}
+                        <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>
                     {% else %}
                         {{ elem.get_tipo_display }}
                     {% endif %}
@@ -124,13 +144,53 @@
                 {% endfor %}
             </div>
 
-            <div id="propiedades" style=" width: 200px; background: white; padding: 15px;">
+           
+
+            <!-- PANEL PROPIEDADES -->
+             <div id="propiedades" style=" width: 200px; background: white; padding: 15px;">
                 <h4>Propiedades</h4>
-                <label>Tamaño: <input type="number" id="prop-fontsize" min="8" max="72"></label>
-                <label>Color: <input type="color" id="prop-color"></label>
-                <button onclick="aplicarPropiedades()">Aplicar</button>
+                <input type="hidden" id="prop-id">
+
+               <!--  <label>Texto:</label>
+                <input type="text" id="prop-textoFijo"> -->
+                <label>Fuente:</label>
+                <select id="prop-fontfamily">
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Helvetica-Bold">Helvetica Bold</option>
+                    <option value="Times-Roman">Times</option>
+                    <option value="Courier">Courier</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Calibri">Calibri</option>
+                </select>
+
+                <label>Tamaño letra:</label>
+                <input type="number" id="prop-fontsize" min="6" max="72">
+
+                <label>Color texto:</label>
+                <input type="color" id="prop-color">
+
+                <label>Color fondo:</label>
+                <input type="color" id="prop-bg">
+
+                <button onclick="quitarFondo()">Sin fondo</button>
+
+                <label>Grosor:</label>
+                <select id="prop-weight">
+                    <option value="normal">Normal</option>
+                    <option value="bold">Negrita</option>
+                </select>
+
+                <label>Alineación:</label>
+                <select id="prop-align">
+                    <option value="left">Izquierda</option>
+                    <option value="center">Centro</option>
+                    <option value="right">Derecha</option>
+                </select>
+
+                <button onclick="aplicarPropiedades()" style="background:#0d6efd;color:white;">Aplicar</button>
+                <button onclick="eliminarSeleccionado()" style="background:#dc3545;color:white;">Eliminar</button>
             </div>
-            
+
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
@@ -187,6 +247,7 @@
                 const data = await res.json();
                 if(data.status === 'ok') {
                     crearElementoEnCanvas(data.id, tipo, x, y, data.get_tipo_display);
+                    location.reload(); // Recarga para obtener el ID correcto
                 }
             });
 
@@ -198,14 +259,29 @@
                 div.dataset.y = y;
                 div.style.left = `${x}px`;
                 div.style.top = `${y}px`;
-                div.style.width = `${tipo === 'foto' ? 120 : 150}px`;
-                div.style.height = `${tipo === 'foto' ? 150 : 30}px`;
+
+                div.dataset.tipo = tipo;
+                div.dataset.color = '#000000';
+                div.style.backgroundColor = 'transparent';  // Línea nueva
+                div.dataset.bg = '';
+                //div.dataset.texto_fijo = 'paula';
+                div.dataset.weight = 'normal';
+                div.dataset.align = 'left';
+                div.style.width = `${['foto','logo','qr'].includes(tipo)? 100 : 150}px`;
+                div.style.height = `${['foto','logo','qr'].includes(tipo)? 100 : 30}px`;
                 
-                div.innerHTML = `
-                    <button class="delete-btn" onclick="eliminarElemento(${id}, this)">×</button>
-                    ${tipo === 'foto' ? '<div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">FOTO</div>' : texto}
-                `;
+                let contenido = texto;
                 
+                if (tipo === 'foto' || tipo === 'logo') {
+                    contenido = `<div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">${tipo.toUpperCase()}</div>`;
+                } else if (tipo === 'qr') {
+                    contenido = `<div style="background:#000; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>`;
+                } else if (tipo === 'barcode') {
+                    contenido = `<div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>`;
+                }
+
+                div.innerHTML = `<button class="delete-btn" onclick="eliminarElemento(${id}, this)">×</button>${contenido}`;
+
                 canvas.appendChild(div);
                 hacerDraggable(div);
                 seleccionarElemento(div);
@@ -263,10 +339,75 @@
                 });
             }
 
+            
+            function aplicarPropiedades() {
+                if (!elementoSeleccionado) return;
+
+                
+                const bgInput = document.getElementById('prop-bg').value;
+                const bg = (bgInput === '#ffffff') ? '' : bgInput;
+
+                elementoSeleccionado.style.backgroundColor = bg === '' ? 'transparent' : bg;
+                elementoSeleccionado.dataset.bg = bg;
+                
+                //const texto = document.getElementById('prop-texto_fijo').value;
+                const fontsize = document.getElementById('prop-fontsize').value;
+                const color = document.getElementById('prop-color').value;
+                const weight = document.getElementById('prop-weight').value;
+                const align = document.getElementById('prop-align').value;
+
+                const fontfamily = document.getElementById('prop-fontfamily').value;
+                elementoSeleccionado.dataset.fontfamily = fontfamily;
+                elementoSeleccionado.style.fontFamily = fontfamily; // Para preview en HTML
+
+                // No cambiar texto si es foto/logo/qr/barcode
+                const tipo = elementoSeleccionado.dataset.tipo;
+                if (!['foto','logo','qr','barcode'].includes(tipo)) {
+                   // elementoSeleccionado.childNodes[1].textContent = texto;
+                }
+
+                elementoSeleccionado.style.fontSize = fontsize + 'px';
+                elementoSeleccionado.style.color = color;
+
+                elementoSeleccionado.style.fontWeight = weight;
+                elementoSeleccionado.style.justifyContent = align === 'center'? 'center' : align === 'right'? 'flex-end' : 'flex-start';
+
+                elementoSeleccionado.dataset.color = color;
+                elementoSeleccionado.dataset.weight = weight;
+                elementoSeleccionado.dataset.align = align;
+                
+                console.log(elementoSeleccionado)
+                guardarPropiedades(elementoSeleccionado);
+            }
+
             function seleccionarElemento(el) {
                 document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
                 el.classList.add('selected');
                 elementoSeleccionado = el;
+                
+
+                // Cargar propiedades
+                document.getElementById('propiedades').style.display = 'block';
+                document.getElementById('prop-id').value = el.dataset.id || '';
+                document.getElementById('prop-fontsize').value = parseInt(el.style.fontSize) || 16;
+                document.getElementById('prop-color').value = el.dataset.color || '#000000';
+               
+                // Fix: si no hay bg, pone #ffffff en el picker pero no toca el style
+                const bg = el.dataset.bg || '';
+                console.log(bg)
+                document.getElementById('prop-bg').value = bg === '' ? '#ffffff' : bg;
+
+                document.getElementById('prop-weight').value = el.dataset.weight || 'normal';
+                document.getElementById('prop-align').value = el.dataset.align || 'left';
+                document.getElementById('prop-fontfamily').value = el.dataset.fontfamily || 'Helvetica';
+            }
+
+            function quitarFondo() {
+                if (!elementoSeleccionado) return;
+                elementoSeleccionado.style.backgroundColor = '';
+                elementoSeleccionado.dataset.bg = '';
+                document.getElementById('prop-bg').value = '#ffffff';
+                guardarPropiedades(elementoSeleccionado);
             }
 
             function guardarPosicion(el) {
@@ -283,6 +424,27 @@
                 });
             }
 
+            function guardarPropiedades(el) {
+                fetch("{% url 'actualizar_elemento' %}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrftoken},
+                    body: JSON.stringify({
+                        id: el.dataset.id,
+                        //texto_fijo: el.textContent.trim(),
+                        font_size: parseInt(el.style.fontSize),
+                        font_family: el.dataset.fontfamily, // Esta línea es clave
+                        color: el.dataset.color,
+                        background_color: el.dataset.bg,
+                        font_weight: el.dataset.weight,
+                        text_align: el.dataset.align,
+                        x: parseFloat(el.dataset.x) || 0,
+                        y: parseFloat(el.dataset.y) || 0,
+                        width: el.offsetWidth,
+                        height: el.offsetHeight
+                    })
+                });
+            }
+            
             async function eliminarElemento(id, btn) {
                 if(!confirm('¿Eliminar elemento?')) return;
                 
