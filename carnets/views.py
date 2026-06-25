@@ -27,11 +27,16 @@ def cambiar_orientacion(request, pk):
 @require_POST
 def crear_elemento(request):
     data = json.loads(request.body)
+    
+    texto = data['texto_fijo'] or data['tipo']
+    
     elemento = ElementoPlantilla.objects.create(
         plantilla_id=data['plantilla_id'],
         tipo=data['tipo'],
         x=float(data['x']),
         y=float(data['y']),
+        color=data['color'],
+        texto_fijo = texto,
         width=float(data.get('width', 150)),
         height=float(data.get('height', 30))
     )
@@ -83,7 +88,7 @@ def actualizar_elemento(request):
 
     # Lista completa de campos que se pueden actualizar
     campos = ['x','y','width','height','font_size','font_family','color',
-              'background_color','font_weight','text_align']
+              'background_color','font_weight','text_align','texto_fijo']
     
     for campo in campos:
         if campo in data:

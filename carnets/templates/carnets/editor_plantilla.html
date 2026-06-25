@@ -118,6 +118,7 @@
                     data-x="{{ elem.x }}" 
                     data-y="{{ elem.y }}"
                     data-color="{{ elem.color }}"
+                    data-texto="{{ elem.texto_fijo|default:elem.tipo }}"
                     data-bg="{{elem.background_color}}"
                     data-weight="{{ elem.font_weight }}"
                     data-align="{{ elem.text_align }}"
@@ -127,7 +128,8 @@
                             font-size: {{ elem.font_size }}px; 
                             font-family: {{ elem.font_family }};
                             color: {{ elem.color }};
-                            background-color: {{elem.background_color}};">
+                            background-color: {{elem.background_color}};
+                            justify-content: {% if elem.text_align == 'center' %}center{% elif elem.text_align == 'right' %}flex-end{% else %}flex-start{% endif %};">
                     <button class="delete-btn" onclick="eliminarElemento({{ elem.id }}, this)">×</button>
                     {% if elem.tipo == 'foto' or elem.tipo == 'logo' %}
                         <div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">
@@ -138,7 +140,7 @@
                     {% elif elem.tipo == 'barcode' %}
                         <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>
                     {% else %}
-                        {{ elem.get_tipo_display }}
+                        {{ elem.texto_fijo|default:elem.get_tipo_display }}
                     {% endif %}
                 </div>
                 {% endfor %}
@@ -148,12 +150,12 @@
 
             <!-- PANEL PROPIEDADES -->
              <div id="propiedades" style=" width: 200px; background: white; padding: 15px;">
-                <h4>Propiedades</h4>
+                <h4>Properties</h4>
                 <input type="hidden" id="prop-id">
 
-               <!--  <label>Texto:</label>
-                <input type="text" id="prop-textoFijo"> -->
-                <label>Fuente:</label>
+                <label>Text:</label>
+                <input type="text" id="prop-texto">
+                <label>Font:</label>
                 <select id="prop-fontfamily">
                     <option value="Helvetica">Helvetica</option>
                     <option value="Helvetica-Bold">Helvetica Bold</option>
@@ -220,7 +222,6 @@
             canvas.addEventListener('drop', async e => {
                 e.preventDefault();
                 canvas.classList.remove('dragover');
-                
                 const tipo = e.dataTransfer.getData('tipo');
                 if (!tipo) return;
 
@@ -239,6 +240,7 @@
                         tipo: tipo,
                         x: x,
                         y: y,
+                        color:'#000000',
                         width: tipo === 'foto' ? 120 : 150,
                         height: tipo === 'foto' ? 150 : 30
                     })
@@ -247,7 +249,7 @@
                 const data = await res.json();
                 if(data.status === 'ok') {
                     crearElementoEnCanvas(data.id, tipo, x, y, data.get_tipo_display);
-                    location.reload(); // Recarga para obtener el ID correcto
+                    //location.reload(); // Recarga para obtener el ID correcto
                 }
             });
 
@@ -264,7 +266,7 @@
                 div.dataset.color = '#000000';
                 div.style.backgroundColor = 'transparent';  // Línea nueva
                 div.dataset.bg = '';
-                //div.dataset.texto_fijo = 'paula';
+                div.dataset.texto = tipo;
                 div.dataset.weight = 'normal';
                 div.dataset.align = 'left';
                 div.style.width = `${['foto','logo','qr'].includes(tipo)? 100 : 150}px`;
@@ -350,7 +352,7 @@
                 elementoSeleccionado.style.backgroundColor = bg === '' ? 'transparent' : bg;
                 elementoSeleccionado.dataset.bg = bg;
                 
-                //const texto = document.getElementById('prop-texto_fijo').value;
+                const texto = document.getElementById('prop-texto').value;
                 const fontsize = document.getElementById('prop-fontsize').value;
                 const color = document.getElementById('prop-color').value;
                 const weight = document.getElementById('prop-weight').value;
@@ -375,6 +377,8 @@
                 elementoSeleccionado.dataset.color = color;
                 elementoSeleccionado.dataset.weight = weight;
                 elementoSeleccionado.dataset.align = align;
+
+                elementoSeleccionado.dataset.texto = texto;
                 
                 console.log(elementoSeleccionado)
                 guardarPropiedades(elementoSeleccionado);
@@ -385,16 +389,16 @@
                 el.classList.add('selected');
                 elementoSeleccionado = el;
                 
-
                 // Cargar propiedades
                 document.getElementById('propiedades').style.display = 'block';
                 document.getElementById('prop-id').value = el.dataset.id || '';
+                document.getElementById('prop-texto').value = el.dataset.texto.trim();
                 document.getElementById('prop-fontsize').value = parseInt(el.style.fontSize) || 16;
                 document.getElementById('prop-color').value = el.dataset.color || '#000000';
                
                 // Fix: si no hay bg, pone #ffffff en el picker pero no toca el style
                 const bg = el.dataset.bg || '';
-                console.log(bg)
+                console.log(el)
                 document.getElementById('prop-bg').value = bg === '' ? '#ffffff' : bg;
 
                 document.getElementById('prop-weight').value = el.dataset.weight || 'normal';
@@ -437,6 +441,7 @@
                         background_color: el.dataset.bg,
                         font_weight: el.dataset.weight,
                         text_align: el.dataset.align,
+                        texto_fijo: el.dataset.texto,
                         x: parseFloat(el.dataset.x) || 0,
                         y: parseFloat(el.dataset.y) || 0,
                         width: el.offsetWidth,

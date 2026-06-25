@@ -73,7 +73,7 @@ class ElementoPlantilla(models.Model):
                                        ('Arial', 'Arial'),  # Necesita registrar TTF
                                        ('Calibri', 'Calibri'),  # Necesita registrar TTF
                                    ])
-    color = models.CharField(max_length=7, default="#F8ECEC")
+    color = models.CharField(max_length=7, default="#000000")
     background_color = models.CharField('Color fondo', max_length=7, default='',null=True, blank=True, help_text='Hex o vacío')
     font_weight = models.CharField('Grosor', max_length=10, default='normal', 
                                    choices=[('normal','Normal'), ('bold','Negrita')])
