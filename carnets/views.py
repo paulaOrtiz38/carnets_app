@@ -56,12 +56,14 @@ def guardar_plantilla(request, pk):
         # Borra elementos que ya no están
         ids_enviados = [e.get('id') for e in data['elementos'] if e.get('id')]
         plantilla.elementos.exclude(id__in=ids_enviados).delete()
+
+        texto = data['texto_fijo'] or data['tipo']
         
         for elem_data in data['elementos']:
             elem_id = elem_data.get('id')
             defaults = {
                 'tipo': elem_data['tipo'],
-                'texto_fijo': elem_data['texto_fijo'],
+                'texto_fijo': texto,
                 'x': elem_data['x'],
                 'y': elem_data['y'],
                 'width': elem_data['width'],
@@ -151,9 +153,9 @@ def generar_pdf_plantilla(request, pk):
 
     # Datos de ejemplo - aquí después jalas del empleado real
     datos_empleado = {
-        'nombre': 'JUAN PÉREZ GARCÍA',
-        'cargo': 'Desarrollador Senior',
-        'empresa': plantilla.company.name if plantilla.company else 'Mi Empresa',
+        'nombre': 'JHON DOE',
+        'cargo': 'Developer 1',
+        'empresa': plantilla.company.name if plantilla.company else 'The company',
         'identificacion': '12345678',
         'telefono': '999-888-777',
         'num_empleado': 'EMP-001',
@@ -163,15 +165,14 @@ def generar_pdf_plantilla(request, pk):
     for elem in plantilla.elementos.all():
         x = (elem.x / 10) * mm
         y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)  # height, no alto
-        ancho = (elem.width / 10) * mm  # width, no ancho
-        alto = (elem.height / 10) * mm  # height, no alto
+        ancho = (elem.width / 10) * mm  # width,  ancho
+        alto = (elem.height / 10) * mm  # height, alto
 
         # Color de fondo
         if elem.background_color:
             p.setFillColor(HexColor(elem.background_color))
             p.rect(x, y, ancho, alto, fill=1, stroke=0)
-
-        # Color de texto
+        
         p.setFillColor(HexColor(elem.color or '#000000'))
 
         # FUENTE Y TAMAÑO - Aquí el cambio clave
@@ -194,13 +195,16 @@ def generar_pdf_plantilla(request, pk):
         except:
             p.setFont('Helvetica', elem.font_size)
 
-        # Texto a mostrar según el tipo
-        texto = elem.texto_fijo or ""
+        # Color de fondo
+        if elem.background_color and elem.background_color != '':
+            p.setFillColor(HexColor(elem.background_color))
+            p.rect(x, y, ancho, alto, fill=1, stroke=0)
 
+        # Texto a mostrar según el tipo  
         if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
         elif elem.tipo == 'texto':
-            texto = elem.texto_fijo or "Texto"
+            texto = elem.texto_fijo or ""
 
         if elem.tipo == 'logo' and plantilla.company.logo:
             p.drawImage(plantilla.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
@@ -230,7 +234,8 @@ def generar_pdf_plantilla(request, pk):
             p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
 
         else:  # Textos: nombre, cargo, dni, telefono, empresa, etc
-            p.setFillColor(HexColor(elem.color or "#DD8585"))
+            p.setFillColor(HexColor(elem.color or "#4E2929"))
+
             if elem.text_align == 'center':
                 p.drawCentredString(x + ancho/2, y + alto/2 - 2, texto)
             elif elem.text_align == 'right':
@@ -238,12 +243,6 @@ def generar_pdf_plantilla(request, pk):
             else:
                 p.drawString(x + 2, y + alto/2 - 2, texto)
 
-            ##if elem.font_size == 'center':
-
-        # Color de fondo
-        if elem.background_color and elem.background_color != '':
-            p.setFillColor(HexColor(elem.background_color))
-            p.rect(x, y, ancho, alto, fill=1, stroke=0)
         
     p.showPage()
     p.save()

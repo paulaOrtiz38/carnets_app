@@ -93,7 +93,7 @@
                 <div class="elemento-panel" draggable="true" data-tipo="foto">📷 Photo</div>
                 <div class="elemento-panel" draggable="true" data-tipo="qr">📱 QR</div>
                 <div class="elemento-panel" draggable="true" data-tipo="barcode">📊 Barcode</div>
-                <div class="elemento-panel" draggable="true" data-tipo="texto_fijo">🔤 Field Text</div>
+                <div class="elemento-panel" draggable="true" data-tipo="texto">🔤 Field Text</div>
 
 
                 <!-- Botón nuevo -->
@@ -241,6 +241,7 @@
                         x: x,
                         y: y,
                         color:'#000000',
+                        texto_fijo:tipo,
                         width: tipo === 'foto' ? 120 : 150,
                         height: tipo === 'foto' ? 150 : 30
                     })
@@ -249,7 +250,7 @@
                 const data = await res.json();
                 if(data.status === 'ok') {
                     crearElementoEnCanvas(data.id, tipo, x, y, data.get_tipo_display);
-                    //location.reload(); // Recarga para obtener el ID correcto
+                    location.reload(); // Recarga para obtener el ID correcto
                 }
             });
 
