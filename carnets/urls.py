@@ -3,8 +3,8 @@ from . import views
 from.views import editar_plantilla, generar_pdf_plantilla
 
 urlpatterns = [
-    #path('plantilla/<int:pk>/editar/', views.editar_plantilla, name='editar_plantilla'),
-    path('plantilla/<int:pk>/editar/', views.editar_plantilla, name='guardar_plantilla'),
+    path('plantilla/<int:pk>/editar/', views.editar_plantilla, name='editar_plantilla'),
+    #path('plantilla/<int:pk>/editar/', views.editar_plantilla, name='guardar_plantilla'),
     path('plantilla/<int:pk>/orientacion/', views.cambiar_orientacion, name='cambiar_orientacion'),
     path('plantilla/<int:pk>/pdf/', generar_pdf_plantilla, name='generar_pdf'),  # Nueva
     path('api/crear-elemento/', views.crear_elemento, name='crear_elemento'),

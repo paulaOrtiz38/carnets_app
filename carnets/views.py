@@ -113,32 +113,54 @@ from reportlab.lib.units import mm
 from reportlab.lib import colors
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from django.http import FileResponse
 import io
 import qrcode
 from barcode import Code128
 from barcode.writer import ImageWriter
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-import os
-from django.conf import settings
 
+def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
+    """
+    Reduce el font_size hasta que el texto quepa en ancho_max y alto_max.
+    Si no cabe ni con font_size=6, corta el texto con...
+    """
+    font_size = font_size_inicial
+    min_font = 6
 
-FONT_DIR = os.path.join(settings.BASE_DIR, 'static', 'fonts')
+    while font_size >= min_font:
+        p.setFont(font_name, font_size)
+        lineas = []
+        palabras = texto.split(' ')
+        linea_actual = ''
 
-# Arial
-try:
-    pdfmetrics.registerFont(TTFont('Arial', os.path.join(FONT_DIR, 'arial.ttf')))
-    pdfmetrics.registerFont(TTFont('Arial-Bold', os.path.join(FONT_DIR, 'arialbd.ttf')))
-except:
-    pass  # Si no existe el archivo, ignora
+        for palabra in palabras:
+            test_linea = linea_actual + ' ' + palabra if linea_actual else palabra
+            if stringWidth(test_linea, font_name, font_size) <= ancho_max:
+                linea_actual = test_linea
+            else:
+                if linea_actual:
+                    lineas.append(linea_actual)
+                linea_actual = palabra
 
-# Calibri  
-try:
-    pdfmetrics.registerFont(TTFont('Calibri', os.path.join(FONT_DIR, 'calibri.ttf')))
-    pdfmetrics.registerFont(TTFont('Calibri-Bold', os.path.join(FONT_DIR, 'calibrib.ttf')))
-except:
-    pass
+        if linea_actual:
+            lineas.append(linea_actual)
+
+        altura_total = len(lineas) * (font_size * 1.2) # 1.2 = interlineado
+
+        if altura_total <= alto_max and all(stringWidth(l, font_name, font_size) <= ancho_max for l in lineas):
+            return font_size, lineas
+
+        font_size -= 1
+
+    # Si no cupo, corta con...
+    p.setFont(font_name, min_font)
+    if stringWidth(texto, font_name, min_font) > ancho_max:
+        while stringWidth(texto + '...', font_name, min_font) > ancho_max and len(texto) > 0:
+            texto = texto[:-1]
+        return min_font, [texto + '...' if texto else '']
+
+    return min_font, [texto]
 
 def generar_pdf_plantilla(request, pk):
     plantilla = PlantillaCarnet.objects.get(pk=pk)
@@ -151,10 +173,9 @@ def generar_pdf_plantilla(request, pk):
     if plantilla.imagen_fondo:
         p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
 
-    # Datos de ejemplo - aquí después jalas del empleado real
     datos_empleado = {
-        'nombre': 'JHON DOE',
-        'cargo': 'Developer 1',
+        'nombre': 'JHON DOE GARCIA RODRIGUEZ',
+        'cargo': 'Developer Full Stack Senior',
         'empresa': plantilla.company.name if plantilla.company else 'The company',
         'identificacion': '12345678',
         'telefono': '999-888-777',
@@ -164,43 +185,31 @@ def generar_pdf_plantilla(request, pk):
 
     for elem in plantilla.elementos.all():
         x = (elem.x / 10) * mm
-        y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)  # height, no alto
-        ancho = (elem.width / 10) * mm  # width,  ancho
-        alto = (elem.height / 10) * mm  # height, alto
+        y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
+        ancho = (elem.width / 10) * mm
+        alto = (elem.height / 10) * mm
 
         # Color de fondo
-        if elem.background_color:
+        if elem.background_color and elem.background_color!= '':
             p.setFillColor(HexColor(elem.background_color))
             p.rect(x, y, ancho, alto, fill=1, stroke=0)
-        
-        p.setFillColor(HexColor(elem.color or '#000000'))
 
-        # FUENTE Y TAMAÑO - Aquí el cambio clave
-        
-        font_name = elem.font_family or 'Helvetica'       
-        
+        # FUENTE
+        font_name = elem.font_family or 'Helvetica'
         if elem.font_weight == 'bold':
-            if font_name == 'Helvetica':
+            if 'Helvetica' in font_name:
                 font_name = 'Helvetica-Bold'
-            elif font_name == 'Times-Roman':
+            elif 'Times' in font_name:
                 font_name = 'Times-Bold'
-            elif font_name == 'Arial':
-                font_name = 'Arial-Bold'
-            elif font_name == 'Calibri':
-                font_name = 'Calibri-Bold'
 
-        # Si la fuente no existe, usa Helvetica como fallback
         try:
             p.setFont(font_name, elem.font_size)
         except:
+            font_name = 'Helvetica'
             p.setFont('Helvetica', elem.font_size)
 
-        # Color de fondo
-        if elem.background_color and elem.background_color != '':
-            p.setFillColor(HexColor(elem.background_color))
-            p.rect(x, y, ancho, alto, fill=1, stroke=0)
-
-        # Texto a mostrar según el tipo  
+        # Texto a mostrar
+        texto = ""
         if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
         elif elem.tipo == 'texto':
@@ -233,17 +242,31 @@ def generar_pdf_plantilla(request, pk):
             p.setFillColor(HexColor('#999999'))
             p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
 
-        else:  # Textos: nombre, cargo, dni, telefono, empresa, etc
-            p.setFillColor(HexColor(elem.color or "#4E2929"))
+        else: # Textos con auto-ajuste
+            p.setFillColor(HexColor(elem.color or "#000000"))
 
-            if elem.text_align == 'center':
-                p.drawCentredString(x + ancho/2, y + alto/2 - 2, texto)
-            elif elem.text_align == 'right':
-                p.drawRightString(x + ancho - 2, y + alto/2 - 2, texto)
-            else:
-                p.drawString(x + 2, y + alto/2 - 2, texto)
+            # Ajusta tamaño y divide en líneas
+            font_size_final, lineas = ajustar_texto_a_caja(
+                p, texto, font_name, elem.font_size, ancho - 4, alto - 4
+            )
 
-        
+            p.setFont(font_name, font_size_final)
+            interlineado = font_size_final * 1.2
+
+            # Calcular Y inicial para centrar verticalmente
+            altura_total = len(lineas) * interlineado
+            y_inicial = y + alto - 2 - (alto - altura_total) / 2
+
+            for i, linea in enumerate(lineas):
+                y_linea = y_inicial - (i * interlineado)
+
+                if elem.text_align == 'center':
+                    p.drawCentredString(x + ancho/2, y_linea, linea)
+                elif elem.text_align == 'right':
+                    p.drawRightString(x + ancho - 2, y_linea, linea)
+                else:
+                    p.drawString(x + 2, y_linea, linea)
+
     p.showPage()
     p.save()
     buffer.seek(0)
