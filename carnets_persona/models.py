@@ -1,3 +1,159 @@
+import uuid
 from django.db import models
+from django.conf import settings
+from carnets.models import PlantillaCarnet
+from companies.models import Company
 
-# Create your models here.
+class CarnetPersona(models.Model):
+    """Tarjeta de identificación individual"""
+    
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('active', 'Active'),
+        ('expired', 'Expired'),
+        ('revoked', 'Revoked'),
+        ('lost', 'Lost'),
+        ('damaged', 'Damaged'),
+    ]
+    
+    CARD_TYPES = [
+        ('employee', 'Employee'),
+        ('student', 'Student'),
+        ('visitor', 'Visitor'),
+        ('contractor', 'Contractor'),
+        ('temporary', 'Temporary'),
+    ]
+
+    ID_TYPE_CHOICES = [
+        ('dni', 'DNI'),
+        ('ce', 'Carnet de Extranjería'),
+        ('passport', 'Passport'),
+        ('ruc', 'RUC'),
+        ('other', 'Other'),
+    ]
+    
+    BARCODE_TYPES = [
+        ('code128', 'Code 128'),
+        ('code39', 'Code 39'),
+        ('qr', 'QR Code'),
+        ('pdf417', 'PDF417'),
+    ]
+    
+    # Identificación
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
+    
+    # Número único de tarjeta
+    card_number = models.CharField(
+        max_length=50,
+        unique=True,
+        db_index=True,
+        verbose_name="Card number"
+    )
+    
+    # Información personal
+    person_name = models.CharField(max_length=200, verbose_name="Name")
+    person_last_name = models.CharField(max_length=200, verbose_name="Last name")
+    person_title = models.CharField(max_length=100, blank=True, verbose_name="Position/title")
+    phone = models.CharField('Phone number', max_length=20, blank=True)
+    department = models.CharField(max_length=100, blank=True, verbose_name="Department")  # Corregido typo
+    employee_num = models.CharField(max_length=50, blank=True, verbose_name="Employee number")  # Corregido typo
+    
+    # Documentos
+    id_number = models.CharField(max_length=100, db_index=True, verbose_name="ID Number")
+    id_type = models.CharField(max_length=50, choices=ID_TYPE_CHOICES, default='dni', verbose_name="ID Type")
+    
+    # Fotos y gráficos
+    photo = models.ImageField(upload_to='cards_photos/', verbose_name="Photo", null=True, blank=True)
+    signature = models.ImageField(upload_to='cards_signatures/', null=True, blank=True, verbose_name="Signature")
+    
+    # Códigos
+    barcode_type = models.CharField(max_length=20, choices=BARCODE_TYPES, default='code128')
+    barcode_data = models.CharField(max_length=100, blank=True, verbose_name="Barcode data")  # blank=True por si se genera auto
+    barcode_image = models.ImageField(
+        upload_to='cards_barcodes/',
+        null=True,
+        blank=True,
+        verbose_name="Barcode image"
+    )
+    
+    qr_code = models.ImageField(upload_to='cards_qr_codes/', null=True, blank=True, verbose_name="QR Code")
+    
+    # Fechas
+    issue_date = models.DateField(auto_now_add=True, verbose_name="Issue date")
+    valid_from = models.DateField(null=True, blank=True, verbose_name="Valid from")  # Corregido typo
+    expiration_date = models.DateField(null=True, blank=True, verbose_name="Expiration date")
+    
+    # Estado
+    card_type = models.CharField(max_length=20, choices=CARD_TYPES, default='employee')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    printed = models.BooleanField(default=False, verbose_name="Printed")
+    printed_at = models.DateTimeField(null=True, blank=True, verbose_name="Printed at")
+    printed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='printed_cards',
+        verbose_name="Printed by"
+    )
+   
+    # Archivos generados
+    composite_image = models.ImageField(
+        upload_to='cards_images/',  # Corregido typo: cards_imgages
+        null=True,
+        blank=True,
+        verbose_name="Composite image"
+    )
+    pdf_file = models.FileField(
+        upload_to='cards_pdfs/',
+        null=True,
+        blank=True,
+        verbose_name="PDF File"
+    )
+    
+    # Auditoría
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_cards',
+        verbose_name="Created by"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Created at")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Updated at")
+    last_accessed = models.DateTimeField(null=True, blank=True, verbose_name="Last accessed")
+    
+    # Metadata adicional
+    metadata = models.JSONField(default=dict, blank=True, verbose_name="Metadata")
+
+    def __str__(self):
+        return f"{self.person_name} {self.person_last_name} - {self.company.name}"
+
+    @property
+    def full_name(self):
+        return f"{self.person_name} {self.person_last_name}"
+
+    def save(self, *args, **kwargs):
+        # Auto-genera barcode_data si está vacío
+        if not self.barcode_data:
+            self.barcode_data = self.card_number or str(self.id)[:12]
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name = "Card Person"
+        verbose_name_plural = "Cards Person"
+        ordering = ['person_last_name', 'person_name']
+        indexes = [
+            models.Index(fields=['company', 'status']),
+            models.Index(fields=['expiration_date']),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['company', 'employee_num'],
+                condition=models.Q(employee_num__gt=''),
+                name='unique_employee_num_per_company'
+            )
+        ]

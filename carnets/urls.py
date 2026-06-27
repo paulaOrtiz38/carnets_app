@@ -10,4 +10,12 @@ urlpatterns = [
     path('api/crear-elemento/', views.crear_elemento, name='crear_elemento'),
     path('api/actualizar-elemento/', views.actualizar_elemento, name='actualizar_elemento'),
     path('api/eliminar-elemento/', views.eliminar_elemento, name='eliminar_elemento'),
+
+    # API para el editor
+    
+
+    # PDF de persona real
+    #path('persona/<int:persona_id>/pdf/', views.generar_pdf_persona, name='generar_pdf_persona'),
+
+    path('persona/<uuid:persona_id>/pdf/', views.generar_pdf_persona, name='generar_pdf_persona'),
 ]

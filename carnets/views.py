@@ -7,6 +7,10 @@ from barcode import Code128
 from barcode.writer import ImageWriter
 import json
 from .models import PlantillaCarnet, ElementoPlantilla
+from carnets_persona.models import CarnetPersona
+
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponse
 
 def editar_plantilla(request, pk):
     plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
@@ -271,3 +275,101 @@ def generar_pdf_plantilla(request, pk):
     p.save()
     buffer.seek(0)
     return FileResponse(buffer, filename=f'carnet_{plantilla.id}.pdf')
+
+
+def generar_pdf_persona(request, persona_id):
+    try:
+        persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
+        plantilla = persona.plantilla
+        
+        print('Recibido:', persona)
+        
+        w, h = (85.6*mm, 54*mm) if plantilla.orientacion == 'H' else (54*mm, 85.6*mm)
+        buffer = io.BytesIO()
+        p = canvas.Canvas(buffer, pagesize=(w, h))
+        
+        if plantilla.imagen_fondo:
+            p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
+        
+        # Datos reales del empleado
+        datos_empleado = {
+            'nombre': persona.person_name.upper(),
+            'cargo': persona.person_title,
+            'empresa': persona.company.name,
+            'identificacion': persona.id_number,
+            'telefono': persona.phone,
+            'num_empleado': persona.employee_num,
+            'codigo': persona.barcode_data,
+        }
+        print('datos:', datos_empleado)
+        
+        """ datos_empleado = {
+            'nombre': 'JHON DOE GARCIA RODRIGUEZ',
+            'cargo': 'Developer Full Stack Senior',
+            'empresa': plantilla.company.name if plantilla.company else 'The company',
+            'identificacion': '12345678',
+            'telefono': '999-888-777',
+            'num_empleado': 'EMP-001',
+            'codigo': '123456789'
+        } """
+        for elem in plantilla.elementos.all():
+            x = (elem.x / 10) * mm
+            y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
+            ancho = (elem.width / 10) * mm
+            alto = (elem.height / 10) * mm
+            
+            if elem.background_color:
+                p.setFillColor(HexColor(elem.background_color))
+                p.rect(x, y, ancho, alto, fill=1, stroke=0)
+            
+            p.setFillColor(HexColor(elem.color or '#000000'))
+            font = "Helvetica-Bold" if elem.font_weight == 'bold' else "Helvetica"
+            p.setFont(font, elem.font_size)
+            
+            texto = elem.texto_fijo or ""
+            if elem.tipo in datos_empleado:
+                texto = datos_empleado[elem.tipo]
+            elif elem.tipo == 'texto':
+                texto = elem.texto_fijo or "Texto"
+            
+            if elem.tipo == 'logo' and persona.company.logo:
+                p.drawImage(persona.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+            
+            elif elem.tipo == 'foto' and persona.photo:
+                p.drawImage(persona.photo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+            
+            elif elem.tipo == 'barcode':
+                code = Code128(persona.qr_code, writer=ImageWriter())
+                img_buf = io.BytesIO()
+                code.write(img_buf)
+                img_buf.seek(0)
+                p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+            
+            elif elem.tipo == 'qr':
+                qr = qrcode.QRCode(box_size=2, border=1)
+                qr.add_data(persona.qr_code)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white")
+                img_buf = io.BytesIO()
+                img.save(img_buf, format='PNG')
+                img_buf.seek(0)
+                p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+            
+            else:
+                p.setFillColor(HexColor(elem.color or '#000000'))
+                if elem.text_align == 'center':
+                    p.drawCentredString(x + ancho/2, y + alto/2 - 2, texto)
+                elif elem.text_align == 'right':
+                    p.drawRightString(x + ancho - 2, y + alto/2 - 2, texto)
+                else:
+                    p.drawString(x + 2, y + alto/2 - 2, texto)
+        
+        p.showPage()
+        p.save()
+        buffer.seek(0)
+        return FileResponse(buffer, filename=f'carnet_{persona.employee_num}.pdf')
+    except Exception as e:
+        # Esto te mostrará el error real en el navegador
+        import traceback
+        error_msg = f"Error al generar PDF:\n{str(e)}\n\n{traceback.format_exc()}"
+        return HttpResponse(error_msg, content_type='text/plain', status=500)
