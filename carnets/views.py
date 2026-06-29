@@ -276,7 +276,6 @@ def generar_pdf_plantilla(request, pk):
     buffer.seek(0)
     return FileResponse(buffer, filename=f'carnet_{plantilla.id}.pdf')
 
-
 def generar_pdf_persona(request, persona_id):
     try:
         persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)

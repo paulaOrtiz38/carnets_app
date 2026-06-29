@@ -74,7 +74,7 @@ class ElementoPlantilla(models.Model):
                                        ('Calibri', 'Calibri'),  # Necesita registrar TTF
                                    ])
     color = models.CharField(max_length=7, default="#000000")
-    background_color = models.CharField('Color fondo', max_length=7, default='',null=True, blank=True, help_text='Hex o vacío')
+    background_color = models.CharField('Color fondo', max_length=7, default='', blank=True, help_text='Hex o vacío')
     font_weight = models.CharField('Grosor', max_length=10, default='normal', 
                                    choices=[('normal','Normal'), ('bold','Negrita')])
     text_align = models.CharField('Alineación', max_length=10, default='left',

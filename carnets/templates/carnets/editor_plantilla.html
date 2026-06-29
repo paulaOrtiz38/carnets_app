@@ -123,8 +123,10 @@
                     data-weight="{{ elem.font_weight }}"
                     data-align="{{ elem.text_align }}"
                     data-fontfamily="{{ elem.font_family }}"
-                    style="left: {{ elem.x }}px; top: {{ elem.y }}px;
-                            width: {{ elem.width }}px; height: {{ elem.height }}px;
+                    style="left: {{ elem.x }}px; 
+                            top: {{ elem.y }}px;
+                            width: {{ elem.width }}px; 
+                            height: {{ elem.height }}px;
                             font-size: {{ elem.font_size }}px; 
                             font-family: {{ elem.font_family }};
                             color: {{ elem.color }};
@@ -136,7 +138,7 @@
                             {{ elem.get_tipo_display }}
                         </div>
                     {% elif elem.tipo == 'qr' %}
-                        <div style="background:#312c2c; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>
+                        <div style="background:#4b5d8d; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>
                     {% elif elem.tipo == 'barcode' %}
                         <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>
                     {% else %}
@@ -227,6 +229,20 @@
                 const x = e.clientX - rect.left;
                 const y = e.clientY - rect.top;
 
+                let width1 = 150;
+                let height1 = 40;
+
+                if (tipo == 'foto') {
+                    width1 = 189;
+                    height1 = 227;
+                }else if (tipo == 'qr') {
+                    width1 = 150;
+                    height1 = 150;
+                }else if (tipo == 'logo') {
+                    width1 = 100;
+                    height1 = 120;
+                }
+
                 const res = await fetch("{% url 'crear_elemento' %}", {
                     method: 'POST',
                     headers: {
@@ -240,18 +256,19 @@
                         y: y,
                         color:'#000000',
                         texto_fijo:tipo,
-                        width: tipo === 'foto' ? 120 : 150,
-                        height: tipo === 'foto' ? 150 : 30
+                        width: width1,
+                        height: height1
                     })
                 });
                 
                 const data = await res.json();
                 if(data.status === 'ok') {
                     crearElementoEnCanvas(data.id, tipo, x, y, data.get_tipo_display);
-                    location.reload(); // Recarga para obtener el ID correcto
+                    console.info('reload comentado')
+                    //location.reload(); // Recarga para obtener el ID correcto
                 }
             });
-
+            //se usa cuando se arrastra el elemento hacia el canvas pero con el reload este solo se visualiza un segundo
             function crearElementoEnCanvas(id, tipo, x, y, texto) {
                 const div = document.createElement('div');
                 div.className = 'draggable';
@@ -268,15 +285,16 @@
                 div.dataset.texto = tipo;
                 div.dataset.weight = 'normal';
                 div.dataset.align = 'left';
-                div.style.width = `${['foto','logo','qr'].includes(tipo)? 100 : 150}px`;
-                div.style.height = `${['foto','logo','qr'].includes(tipo)? 100 : 30}px`;
+
+                div.style.width = `${['foto','logo','qr'].includes(tipo)? 150 : 150}px`;
+                div.style.height = `${['foto','logo','qr'].includes(tipo)? 150 : 40}px`;
                 
                 let contenido = texto;
                 
                 if (tipo === 'foto' || tipo === 'logo') {
                     contenido = `<div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">${tipo.toUpperCase()}</div>`;
                 } else if (tipo === 'qr') {
-                    contenido = `<div style="background:#000; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>`;
+                    contenido = `<div style="background:#4b5d8d; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR*</div>`;
                 } else if (tipo === 'barcode') {
                     contenido = `<div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>`;
                 }

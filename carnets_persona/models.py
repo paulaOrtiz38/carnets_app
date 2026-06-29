@@ -25,18 +25,34 @@ class CarnetPersona(models.Model):
     ]
 
     ID_TYPE_CHOICES = [
-        ('dni', 'DNI'),
-        ('ce', 'Carnet de Extranjería'),
+        ('dni', 'Identification'),
+        ('ce', 'Driver License'),
         ('passport', 'Passport'),
         ('ruc', 'RUC'),
         ('other', 'Other'),
     ]
     
     BARCODE_TYPES = [
-        ('code128', 'Code 128'),
         ('code39', 'Code 39'),
-        ('qr', 'QR Code'),
+        ('code39A', 'Code 39 Extended ASCII'),
+        ('codabar', 'Codabar'),
+        ('interleaved', 'Interleaved 2 of 5'),
+        ('code93', 'Code 93'),
+        ('code128', 'Code 128'),
+        ('GS1128', 'UCC/EAN 128'),
+        ('EAN13', 'EAN 13'),
+        ('EAN13PLUS2D', 'EAN 13 plus 2 Digits'),
+        ('EAN13PLUS5D', 'EAN 13 plus 5 Digits'),
+        ('EAN8', 'EAN 8'),
+        ('EAN8PLUS2D', 'EAN 8 plus 2 Digits'),
+        ('EAN8PLUS5D', 'EAN 8 plus 5 Digits'),
+        ('UPCAPLUS5D', 'UPCA Plus 5 Digits'),
+        ('ISBN', 'ISBN'),
+        ('CODE11', 'Code 11'),
+        ('UPCE', 'UPC-E'),
         ('pdf417', 'PDF417'),
+        ('DATASTRIP', 'Datastrip'),
+        ('qr', 'QR Code'),
     ]
     
     # Identificación
@@ -70,7 +86,7 @@ class CarnetPersona(models.Model):
     
     # Códigos
     barcode_type = models.CharField(max_length=20, choices=BARCODE_TYPES, default='code128')
-    barcode_data = models.CharField(max_length=100, blank=True, verbose_name="Barcode data")  # blank=True por si se genera auto
+    barcode_data = models.CharField(max_length=100, blank=True, verbose_name="Barcode string data")  # blank=True por si se genera auto
     barcode_image = models.ImageField(
         upload_to='cards_barcodes/',
         null=True,
