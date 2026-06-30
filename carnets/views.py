@@ -300,37 +300,39 @@ def generar_pdf_persona(request, persona_id):
             'num_empleado': persona.employee_num,
             'codigo': persona.barcode_data,
         }
-        print('datos:', datos_empleado)
-        
-        """ datos_empleado = {
-            'nombre': 'JHON DOE GARCIA RODRIGUEZ',
-            'cargo': 'Developer Full Stack Senior',
-            'empresa': plantilla.company.name if plantilla.company else 'The company',
-            'identificacion': '12345678',
-            'telefono': '999-888-777',
-            'num_empleado': 'EMP-001',
-            'codigo': '123456789'
-        } """
+
         for elem in plantilla.elementos.all():
             x = (elem.x / 10) * mm
             y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
             ancho = (elem.width / 10) * mm
             alto = (elem.height / 10) * mm
             
-            if elem.background_color:
+            # Color de fondo
+            if elem.background_color and elem.background_color!= '':
                 p.setFillColor(HexColor(elem.background_color))
                 p.rect(x, y, ancho, alto, fill=1, stroke=0)
             
-            p.setFillColor(HexColor(elem.color or '#000000'))
-            font = "Helvetica-Bold" if elem.font_weight == 'bold' else "Helvetica"
-            p.setFont(font, elem.font_size)
+            # FUENTE
+            font_name = elem.font_family or 'Helvetica'
+            if elem.font_weight == 'bold':
+                if 'Helvetica' in font_name:
+                    font_name = 'Helvetica-Bold'
+                elif 'Times' in font_name:
+                    font_name = 'Times-Bold'
+
+            try:
+                p.setFont(font_name, elem.font_size)
+            except:
+                font_name = 'Helvetica'
+                p.setFont('Helvetica', elem.font_size)
             
-            texto = elem.texto_fijo or ""
+             # Texto a mostrar
+            texto = ""
             if elem.tipo in datos_empleado:
                 texto = datos_empleado[elem.tipo]
             elif elem.tipo == 'texto':
-                texto = elem.texto_fijo or "Texto"
-            
+                texto = elem.texto_fijo or ""
+
             if elem.tipo == 'logo' and persona.company.logo:
                 p.drawImage(persona.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
             
@@ -338,21 +340,13 @@ def generar_pdf_persona(request, persona_id):
                 p.drawImage(persona.photo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
             
             elif elem.tipo == 'barcode':
-                code = Code128(persona.qr_code, writer=ImageWriter())
+                code = Code128(persona.employee_num, writer=ImageWriter())
                 img_buf = io.BytesIO()
                 code.write(img_buf)
                 img_buf.seek(0)
                 p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
             
-            elif elem.tipo == 'qr':
-                """  qr = qrcode.QRCode(box_size=2, border=1)
-                    qr.add_data(persona.qr_code)
-                    qr.make(fit=True)
-                    img = qr.make_image(fill_color="black", back_color="white")
-                    img_buf = io.BytesIO()
-                    img.save(img_buf, format='PNG')
-                    img_buf.seek(0)
-                    p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto) """
+            elif elem.tipo == 'qr':               
                 # Ahora solo usa el qr_code guardado en la persona
                 if persona.qr_code:
                     p.drawImage(persona.qr_code.path, x, y, width=ancho, height=alto)
@@ -367,13 +361,30 @@ def generar_pdf_persona(request, persona_id):
                     img_buf.seek(0)
                     p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
             else:
-                p.setFillColor(HexColor(elem.color or '#000000'))
-                if elem.text_align == 'center':
-                    p.drawCentredString(x + ancho/2, y + alto/2 - 2, texto)
-                elif elem.text_align == 'right':
-                    p.drawRightString(x + ancho - 2, y + alto/2 - 2, texto)
-                else:
-                    p.drawString(x + 2, y + alto/2 - 2, texto)
+                # Textos con auto-ajuste
+                p.setFillColor(HexColor(elem.color or "#000000"))
+
+                # Ajusta tamaño y divide en líneas
+                font_size_final, lineas = ajustar_texto_a_caja(
+                    p, texto, font_name, elem.font_size, ancho - 4, alto - 4
+                )
+
+                p.setFont(font_name, font_size_final)
+                interlineado = font_size_final * 1.2
+
+                # Calcular Y inicial para centrar verticalmente
+                altura_total = len(lineas) * interlineado
+                y_inicial = y + alto - 2 - (alto - altura_total) / 2
+
+                for i, linea in enumerate(lineas):
+                    y_linea = y_inicial - (i * interlineado)
+
+                    if elem.text_align == 'center':
+                        p.drawCentredString(x + ancho/2, y_linea, linea)
+                    elif elem.text_align == 'right':
+                        p.drawRightString(x + ancho - 2, y_linea, linea)
+                    else:
+                        p.drawString(x + 2, y_linea, linea)
         
         p.showPage()
         p.save()
