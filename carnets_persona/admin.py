@@ -38,14 +38,14 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
                 'signature'
             )
         }),
-        ('Código de Barras', {
+        ('Barcode data', {
             'fields': (
                 'barcode_type', 
                 'barcode_data',
                 'barcode_preview'  # Solo lectura
             ),
             'description': 'El código de barras se generará automáticamente'
-        }),
+        }),        
         ('Fechas', {
             'fields': (
                 'valid_from',     # Editable
@@ -80,7 +80,7 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
 
     # Campos de solo lectura (después de creados)
     readonly_fields = [
-        'card_preview', 'barcode_preview', 'issue_date_display',
+        'card_preview', 'barcode_preview', 'qrcode_preview', 'issue_date_display',
         'created_at_display', 'updated_at_display', 'printed_count_display'
     ]
 
@@ -118,7 +118,7 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
     
     def has_barcode(self, obj):
         return "✅" if obj.barcode_image else "❌"
-    has_barcode.short_description = "Código Barras"
+    has_barcode.short_description = "Barcode"
 
     def barcode_preview(self, obj):
         if obj.barcode_image:
@@ -128,6 +128,16 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
             )
         return "El código de barras se generará al guardar"
     barcode_preview.short_description = "Vista previa código de barras"
+
+    def qrcode_preview(self, obj):
+        """  if obj.barcode_image:
+            return format_html(
+                '<img src="{}" width="200" style="border: 1px solid #ccc;" />',
+                obj.barcode_image.url
+            ) 
+        """
+        return "El código de barras se generará al guardar"
+    qrcode_preview.short_description = "Vista previa código de barras"
 
 
     def card_preview(self, obj):

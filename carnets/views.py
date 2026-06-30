@@ -345,15 +345,27 @@ def generar_pdf_persona(request, persona_id):
                 p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
             
             elif elem.tipo == 'qr':
-                qr = qrcode.QRCode(box_size=2, border=1)
-                qr.add_data(persona.qr_code)
-                qr.make(fit=True)
-                img = qr.make_image(fill_color="black", back_color="white")
-                img_buf = io.BytesIO()
-                img.save(img_buf, format='PNG')
-                img_buf.seek(0)
-                p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-            
+                """  qr = qrcode.QRCode(box_size=2, border=1)
+                    qr.add_data(persona.qr_code)
+                    qr.make(fit=True)
+                    img = qr.make_image(fill_color="black", back_color="white")
+                    img_buf = io.BytesIO()
+                    img.save(img_buf, format='PNG')
+                    img_buf.seek(0)
+                    p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto) """
+                # Ahora solo usa el qr_code guardado en la persona
+                if persona.qr_code:
+                    p.drawImage(persona.qr_code.path, x, y, width=ancho, height=alto)
+                else:
+                    # Fallback: genera con card_number si no hay imagen
+                    qr = qrcode.QRCode(box_size=2, border=1)
+                    qr.add_data(persona.card_number)
+                    qr.make(fit=True)
+                    img = qr.make_image(fill_color="black", back_color="white")
+                    img_buf = io.BytesIO()
+                    img.save(img_buf, format='PNG')
+                    img_buf.seek(0)
+                    p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
             else:
                 p.setFillColor(HexColor(elem.color or '#000000'))
                 if elem.text_align == 'center':
