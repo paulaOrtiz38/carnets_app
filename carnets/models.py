@@ -49,7 +49,8 @@ class ElementoPlantilla(models.Model):
         ('identificacion', 'Identification'),       # Nuevo
         ('telefono', 'Phone'),           # Nuevo
         ('num_empleado', 'employed'),    # Nuevo
-        ('texto', 'Field Text'),           # Nuevo
+        ('signature', 'signature'),      # Nuevo
+        ('texto', 'Field Text'),         # Nuevo
     ]
 
     plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE, related_name='elementos')

@@ -5,7 +5,7 @@ from.models import CarnetPersona
 @admin.register(CarnetPersona)
 class CarnetPersonaAdmin(admin.ModelAdmin):
     # Configuración de listado
-    list_display = ['card_number', 'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'has_barcode','btn_pdf']
+    list_display = ['card_number', 'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'btn_pdf']
     list_filter = ['company', 'status', 'card_type', 'printed']
     search_fields = ['card_number', 'person_name', 'id_number', 'employee_num']
     list_per_page = 50

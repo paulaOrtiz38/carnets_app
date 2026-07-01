@@ -166,38 +166,20 @@ def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto
 
     return min_font, [texto]
 
-def generar_pdf_plantilla(request, pk):
-    plantilla = PlantillaCarnet.objects.get(pk=pk)
-
-    w, h = (85.6*mm, 54*mm) if plantilla.orientacion == 'H' else (54*mm, 85.6*mm)
-    buffer = io.BytesIO()
-    p = canvas.Canvas(buffer, pagesize=(w, h))
-
-    # Fondo
-    if plantilla.imagen_fondo:
-        p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
-
-    datos_empleado = {
-        'nombre': 'JHON DOE GARCIA RODRIGUEZ',
-        'cargo': 'Developer Full Stack Senior',
-        'empresa': plantilla.company.name if plantilla.company else 'The company',
-        'identificacion': '12345678',
-        'telefono': '999-888-777',
-        'num_empleado': 'EMP-001',
-        'codigo': '123456789'
-    }
-
+def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
+    """Función auxiliar para dibujar elementos. w=ancho, h=alto del carnet"""
+    
     for elem in plantilla.elementos.all():
         x = (elem.x / 10) * mm
         y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
         ancho = (elem.width / 10) * mm
         alto = (elem.height / 10) * mm
-
+        
         # Color de fondo
         if elem.background_color and elem.background_color!= '':
             p.setFillColor(HexColor(elem.background_color))
             p.rect(x, y, ancho, alto, fill=1, stroke=0)
-
+        
         # FUENTE
         font_name = elem.font_family or 'Helvetica'
         if elem.font_weight == 'bold':
@@ -211,25 +193,57 @@ def generar_pdf_plantilla(request, pk):
         except:
             font_name = 'Helvetica'
             p.setFont('Helvetica', elem.font_size)
-
-        # Texto a mostrar
+        
+            # Texto a mostrar
         texto = ""
         if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
         elif elem.tipo == 'texto':
             texto = elem.texto_fijo or ""
 
-        if elem.tipo == 'logo' and plantilla.company.logo:
+        elif elem.tipo == 'imagen' and elem.imagen:
+            p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+
+        if elem.tipo == 'logo' and persona and persona.company.logo:
+            p.drawImage(persona.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+        elif elem.tipo == 'logo' and not persona:
             p.drawImage(plantilla.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
-        elif elem.tipo == 'barcode':
+        elif elem.tipo == 'foto' and persona and persona.photo:
+            p.drawImage(persona.photo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+        elif elem.tipo == 'foto' and not persona:
+            p.setStrokeColor(colors.grey)
+            p.rect(x, y, ancho, alto, stroke=1, fill=0)
+            p.setFillColor(HexColor('#999999'))
+            p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
+        
+        elif elem.tipo == 'barcode' and persona:
+            code = Code128(persona.employee_num, writer=ImageWriter())
+            img_buf = io.BytesIO()
+            code.write(img_buf)
+            img_buf.seek(0)
+            p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+        elif elem.tipo == 'barcode' and not persona:
             code = Code128(texto or datos_empleado['codigo'], writer=ImageWriter())
             img_buf = io.BytesIO()
             code.write(img_buf)
             img_buf.seek(0)
             p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-
-        elif elem.tipo == 'qr':
+        elif elem.tipo == 'qr' and persona:               
+            # Ahora solo usa el qr_code guardado en la persona
+            if persona.qr_code:
+                p.drawImage(persona.qr_code.path, x, y, width=ancho, height=alto)
+            else:
+                # Fallback: genera con card_number si no hay imagen
+                qr = qrcode.QRCode(box_size=2, border=1)
+                qr.add_data(persona.card_number)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white")
+                img_buf = io.BytesIO()
+                img.save(img_buf, format='PNG')
+                img_buf.seek(0)
+                p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+        elif elem.tipo == 'qr' and not persona:
             qr = qrcode.QRCode(box_size=2, border=1)
             qr.add_data(texto or datos_empleado['codigo'])
             qr.make(fit=True)
@@ -238,15 +252,8 @@ def generar_pdf_plantilla(request, pk):
             img.save(img_buf, format='PNG')
             img_buf.seek(0)
             p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-
-        elif elem.tipo == 'foto':
-            p.setStrokeColor(colors.grey)
-            p.setLineWidth(1)
-            p.rect(x, y, ancho, alto, stroke=1, fill=0)
-            p.setFillColor(HexColor('#999999'))
-            p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
-
-        else: # Textos con auto-ajuste
+        else:
+            # Textos con auto-ajuste
             p.setFillColor(HexColor(elem.color or "#000000"))
 
             # Ajusta tamaño y divide en líneas
@@ -271,6 +278,35 @@ def generar_pdf_plantilla(request, pk):
                 else:
                     p.drawString(x + 2, y_linea, linea)
 
+def generar_pdf_plantilla(request, pk):
+    plantilla = PlantillaCarnet.objects.get(pk=pk)
+    #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk='5e3a9bcc-ae01-44d6-b72f-2f7118199c8e')
+    # Horizontal: 85.6mm ancho x 54mm alto
+    # Vertical: 54mm ancho x 85.6mm alto
+    if plantilla.orientacion == 'H':
+        w, h = (85.6*mm, 54*mm)
+    else:
+        w, h = (54*mm, 85.6*mm)
+    
+    buffer = io.BytesIO()
+    p = canvas.Canvas(buffer, pagesize=(w, h))
+
+    # Fondo
+    if plantilla.imagen_fondo:
+        p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
+
+    datos_empleado = {
+        'nombre': 'JHON DOE GARCIA RODRIGUEZ',
+        'cargo': 'Developer Full Stack Senior',
+        'empresa': plantilla.company.name if plantilla.company else 'The company',
+        'identificacion': '12345678',
+        'telefono': '999-888-777',
+        'num_empleado': 'EMP-001',
+        'codigo': '123456789'
+    }
+
+    _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None)
+
     p.showPage()
     p.save()
     buffer.seek(0)
@@ -278,12 +314,17 @@ def generar_pdf_plantilla(request, pk):
 
 def generar_pdf_persona(request, persona_id):
     try:
-        persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
+        #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
+        persona = get_object_or_404(CarnetPersona, pk=persona_id)
         plantilla = persona.plantilla
+    
+        # Horizontal: 85.6mm ancho x 54mm alto
+        # Vertical: 54mm ancho x 85.6mm alto
+        if plantilla.orientacion == 'H':
+            w, h = (85.6*mm, 54*mm)
+        else:
+            w, h = (54*mm, 85.6*mm)
         
-        print('Recibido:', persona)
-        
-        w, h = (85.6*mm, 54*mm) if plantilla.orientacion == 'H' else (54*mm, 85.6*mm)
         buffer = io.BytesIO()
         p = canvas.Canvas(buffer, pagesize=(w, h))
         
@@ -301,91 +342,8 @@ def generar_pdf_persona(request, persona_id):
             'codigo': persona.barcode_data,
         }
 
-        for elem in plantilla.elementos.all():
-            x = (elem.x / 10) * mm
-            y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
-            ancho = (elem.width / 10) * mm
-            alto = (elem.height / 10) * mm
-            
-            # Color de fondo
-            if elem.background_color and elem.background_color!= '':
-                p.setFillColor(HexColor(elem.background_color))
-                p.rect(x, y, ancho, alto, fill=1, stroke=0)
-            
-            # FUENTE
-            font_name = elem.font_family or 'Helvetica'
-            if elem.font_weight == 'bold':
-                if 'Helvetica' in font_name:
-                    font_name = 'Helvetica-Bold'
-                elif 'Times' in font_name:
-                    font_name = 'Times-Bold'
+        _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=persona)
 
-            try:
-                p.setFont(font_name, elem.font_size)
-            except:
-                font_name = 'Helvetica'
-                p.setFont('Helvetica', elem.font_size)
-            
-             # Texto a mostrar
-            texto = ""
-            if elem.tipo in datos_empleado:
-                texto = datos_empleado[elem.tipo]
-            elif elem.tipo == 'texto':
-                texto = elem.texto_fijo or ""
-
-            if elem.tipo == 'logo' and persona.company.logo:
-                p.drawImage(persona.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
-            
-            elif elem.tipo == 'foto' and persona.photo:
-                p.drawImage(persona.photo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
-            
-            elif elem.tipo == 'barcode':
-                code = Code128(persona.employee_num, writer=ImageWriter())
-                img_buf = io.BytesIO()
-                code.write(img_buf)
-                img_buf.seek(0)
-                p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-            
-            elif elem.tipo == 'qr':               
-                # Ahora solo usa el qr_code guardado en la persona
-                if persona.qr_code:
-                    p.drawImage(persona.qr_code.path, x, y, width=ancho, height=alto)
-                else:
-                    # Fallback: genera con card_number si no hay imagen
-                    qr = qrcode.QRCode(box_size=2, border=1)
-                    qr.add_data(persona.card_number)
-                    qr.make(fit=True)
-                    img = qr.make_image(fill_color="black", back_color="white")
-                    img_buf = io.BytesIO()
-                    img.save(img_buf, format='PNG')
-                    img_buf.seek(0)
-                    p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-            else:
-                # Textos con auto-ajuste
-                p.setFillColor(HexColor(elem.color or "#000000"))
-
-                # Ajusta tamaño y divide en líneas
-                font_size_final, lineas = ajustar_texto_a_caja(
-                    p, texto, font_name, elem.font_size, ancho - 4, alto - 4
-                )
-
-                p.setFont(font_name, font_size_final)
-                interlineado = font_size_final * 1.2
-
-                # Calcular Y inicial para centrar verticalmente
-                altura_total = len(lineas) * interlineado
-                y_inicial = y + alto - 2 - (alto - altura_total) / 2
-
-                for i, linea in enumerate(lineas):
-                    y_linea = y_inicial - (i * interlineado)
-
-                    if elem.text_align == 'center':
-                        p.drawCentredString(x + ancho/2, y_linea, linea)
-                    elif elem.text_align == 'right':
-                        p.drawRightString(x + ancho - 2, y_linea, linea)
-                    else:
-                        p.drawString(x + 2, y_linea, linea)
-        
         p.showPage()
         p.save()
         buffer.seek(0)
@@ -395,3 +353,26 @@ def generar_pdf_persona(request, persona_id):
         import traceback
         error_msg = f"Error al generar PDF:\n{str(e)}\n\n{traceback.format_exc()}"
         return HttpResponse(error_msg, content_type='text/plain', status=500)
+    
+def test_carnet(request):
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.units import mm
+
+    buffer = io.BytesIO()
+    w, h = 85.6*mm, 54*mm
+    p = canvas.Canvas(buffer, pagesize=(w, h))
+
+    # Dibuja un borde para ver si se corta
+    p.setStrokeColorRGB(1, 0, 0) # Rojo
+    p.setLineWidth(1)
+    p.rect(0, 0, w, h) # Rectángulo exacto del carnet
+
+    p.setFillColorRGB(0, 0, 1) # Azul
+    p.setFont("Helvetica", 12)
+    p.drawString(5*mm, h-10*mm, "PRUEBA HORIZONTAL")
+    p.drawString(5*mm, 5*mm, "ESQUINA INFERIOR")
+
+    p.showPage()
+    p.save()
+    buffer.seek(0)
+    return FileResponse(buffer, filename='test.pdf')
