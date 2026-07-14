@@ -11,17 +11,18 @@ class PlantillaCarnet(models.Model):
     company = models.ForeignKey(
             Company,
             on_delete=models.CASCADE,
-            related_name='plantillas',
             null=True,  # Esto es clave
-            blank=True
+            blank=True,
+            related_name='plantillas',
+            verbose_name='Company'
         )
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField('Template name',max_length=100)
     #empresa = models.ForeignKey('Empresa', on_delete=models.CASCADE)
-    empresa = models.CharField(max_length=100, default='My company')
-    imagen_fondo = models.ImageField(upload_to='templates/', null=True, blank=True)
-    orientacion = models.CharField(max_length=1, choices=ORIENTACION_CHOICES, default='H')
-    ancho_mm = models.FloatField(default=85.6)  # CR80
-    alto_mm = models.FloatField(default=54.0)
+    empresa = models.CharField('Company name',max_length=100, default='My company')
+    imagen_fondo = models.ImageField('Background Image',upload_to='templates/', null=True, blank=True)
+    orientacion = models.CharField('Orientation',max_length=1, choices=ORIENTACION_CHOICES, default='H')
+    ancho_mm = models.FloatField('Width',default=85.6)  # CR80
+    alto_mm = models.FloatField('Height',default=54.0)
 
     def __str__(self):
         return f"{self.company.name} - {self.nombre}"
@@ -34,38 +35,38 @@ class PlantillaCarnet(models.Model):
             return {'w': self.alto_mm * escala, 'h': self.ancho_mm * escala}
 
     def __str__(self):
-        return f"{self.nombre} - {self.empresa}"
+        return f"{self.nombre} - {self.company}"
 
 class ElementoPlantilla(models.Model):
     TIPO_CHOICES = [
-        ('nombre', 'name'),
-        ('cargo', 'position'),
-        ('empresa', 'company'),
-        ('codigo', 'code'),
+        ('name', 'Name'),
+        ('role', 'Role'),
+        ('company', 'Company'),
+        ('code', 'Code'),
         ('qr', 'QR'),
-        ('foto', 'Photo'),
+        ('photo', 'Photo'),
         ('logo', 'Logo'),           # Nuevo
         ('barcode', 'Codebar'),    # Nuevo
-        ('identificacion', 'Identification'),       # Nuevo
-        ('telefono', 'Phone'),           # Nuevo
-        ('num_empleado', 'employed'),    # Nuevo
-        ('signature', 'signature'),      # Nuevo
-        ('texto', 'Field Text'),         # Nuevo
+        ('identification', 'Identification'),       # Nuevo
+        ('phone', 'Phone'),           # Nuevo
+        ('num_employed', 'Employed'),    # Nuevo
+        ('signature', 'Signature'),      # Nuevo
+        ('text_field', 'Field Text'),         # Nuevo
     ]
 
-    plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE, related_name='elementos')
-    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
-    texto_fijo = models.CharField(max_length=200, blank=True, null=True)
+    plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE, related_name='elementos',verbose_name='Template')
+    tipo = models.CharField('Type',max_length=20, choices=TIPO_CHOICES)
+    texto_fijo = models.CharField('Fixed text',max_length=200, blank=True, null=True)
 
     # Posición y tamaño
     x = models.FloatField(default=20)
     y = models.FloatField(default=20)
     width = models.FloatField(default=150)
-    height = models.FloatField(default=30)
+    height = models.FloatField(default=40)
 
     #estilos nuevos
     font_size = models.IntegerField(default=16)
-    font_family = models.CharField('Fuente', max_length=50, default='Helvetica',
+    font_family = models.CharField('Font', max_length=50, default='Helvetica',
                                    choices=[
                                        ('Helvetica', 'Helvetica'),
                                        ('Helvetica-Bold', 'Helvetica Bold'),
@@ -75,11 +76,11 @@ class ElementoPlantilla(models.Model):
                                        ('Calibri', 'Calibri'),  # Necesita registrar TTF
                                    ])
     color = models.CharField(max_length=7, default="#000000")
-    background_color = models.CharField('Color fondo', max_length=7, default='', blank=True, help_text='Hex o vacío')
-    font_weight = models.CharField('Grosor', max_length=10, default='normal', 
-                                   choices=[('normal','Normal'), ('bold','Negrita')])
-    text_align = models.CharField('Alineación', max_length=10, default='left',
-                                  choices=[('left','Izquierda'), ('center','Centro'), ('right','Derecha')])
+    background_color = models.CharField('Background color', max_length=7, default='', blank=True, help_text='Hex o empty')
+    font_weight = models.CharField('Font weigth', max_length=10, default='normal', 
+                                   choices=[('normal','Normal'), ('bold','Bold')])
+    text_align = models.CharField('Align', max_length=10, default='left',
+                                  choices=[('left','Left'), ('center','Center'), ('right','Rigth')])
                                   
     
     def __str__(self):

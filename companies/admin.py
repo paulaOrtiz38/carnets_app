@@ -18,31 +18,31 @@ class CompanyAdmin(admin.ModelAdmin):
     
     # Campos editables en formulario
     fieldsets = (
-        ('Información Básica', {
+        ('Basic Information', {
             'fields': (
                 'name', 'slug', 
                 'contact_email', 'contact_phone', 'contact_person'
             )
         }),
-        ('Información de Contacto', {
+        ('Contact Information', {
             'fields': ('tax_id', 'address', 'city', 'country'),
             'classes': ('collapse',),
         }),
-        ('Apariencia', {
+        ('Styles', {
             'fields': ('logo', 'primary_color', 'secondary_color'),
             'classes': ('collapse',),
         }),
-        ('Suscripción', {
+        ('Suscription', {
             'fields': (
                 'subscription_plan', 
                 'subscription_start',  # Solo lectura
                 'subscription_end'
             ),
         }),
-        ('Configuración', {
+        ('Configuration', {
             'fields': ( 'is_verified', 'is_active'),
         }),
-        ('Información del Sistema', {
+        ('Sistem Information', {
             'fields': (
                 'created_at', 
                 'updated_at'
@@ -54,18 +54,18 @@ class CompanyAdmin(admin.ModelAdmin):
     # Métodos personalizados para display
     def created_at_preview(self, obj):
         return obj.created_at.strftime('%Y-%m-%d %H:%M')
-    created_at_preview.short_description = 'Creado'
+    created_at_preview.short_description = 'Created'
     
     # Acciones personalizadas
     def activate_companies(self, request, queryset):
         updated = queryset.update(is_active=True)
         self.message_user(request, f'{updated} empresas activadas.')
-    activate_companies.short_description = "Activar empresas seleccionadas"
+    activate_companies.short_description = "Active seleted companies"
     
     def deactivate_companies(self, request, queryset):
         updated = queryset.update(is_active=False)
         self.message_user(request, f'{updated} empresas desactivadas.')
-    deactivate_companies.short_description = "Desactivar empresas seleccionadas"
+    deactivate_companies.short_description = "Inactive seleted companies"
     
     # Prepopulate slug field
     prepopulated_fields = {

@@ -4,42 +4,21 @@ from django.utils.html import format_html
 from django.urls import reverse
 from.models import PlantillaCarnet, ElementoPlantilla
 
-# Opción 1: Simple
-"""
-admin.site.register(PlantillaCarnet)
-admin.site.register(ElementoPlantilla)
-
-# Opción 2: Con más opciones, recomendado
-@admin.register(PlantillaCarnet)
-class PlantillaCarnetAdmin(admin.ModelAdmin):
-    list_display = ['id', 'nombre', 'empresa', 'orientacion']
-    list_filter = ['orientacion', 'empresa']
-    search_fields = ['nombre', 'empresa']
-
-@admin.register(ElementoPlantilla)
-class ElementoPlantillaAdmin(admin.ModelAdmin):
-    list_display = ['id', 'plantilla', 'tipo', 'texto_fijo', 'x', 'y']
-    list_filter = ['plantilla', 'tipo']
-
-"""
-
 class ElementoPlantillaInline(admin.TabularInline):
     model = ElementoPlantilla
     extra = 0
     fields = ['tipo', 'texto_fijo', 'x', 'y', 'width', 'height', 'font_size','color']
+     # Aquí cambias el nombre del panel
+    verbose_name = "Template Element"
+    verbose_name_plural = "Template Elements"
+    
 
 @admin.register(PlantillaCarnet)
 class PlantillaCarnetAdmin(admin.ModelAdmin):
-    list_display = ['id', 'nombre', 'empresa', 'orientacion','editar_canvas', 'descargar_pdf']
+    list_display = ['id', 'nombre', 'company', 'orientacion','editar_canvas', 'descargar_pdf']
+    exclude = ['empresa']
 
     inlines = [ElementoPlantillaInline]
-
-    """ 
-    def change_view(self, request, object_id, form_url='', extra_context=None):
-        extra_context = extra_context or {}
-        extra_context['editor_url'] = f"/plantilla/{object_id}/editar/"
-        return super().change_view(request, object_id, form_url, extra_context=extra_context)
-    """
 
     def editar_canvas(self, obj):
         url = f"/plantilla/{obj.id}/editar/"
@@ -56,3 +35,4 @@ class PlantillaCarnetAdmin(admin.ModelAdmin):
 @admin.register(ElementoPlantilla)
 class ElementoPlantillaAdmin(admin.ModelAdmin):
     list_display = ['id', 'plantilla', 'tipo', 'texto_fijo', 'x', 'y']
+    list_per_page = 20

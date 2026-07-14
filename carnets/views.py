@@ -42,7 +42,7 @@ def crear_elemento(request):
         color=data['color'],
         texto_fijo = texto,
         width=float(data.get('width', 150)),
-        height=float(data.get('height', 30))
+        height=float(data.get('height', 40))
     )
     return JsonResponse({
         'status': 'ok',
@@ -74,7 +74,7 @@ def guardar_plantilla(request, pk):
                 'height': elem_data['height'],
                 'font_size': elem_data['font_size'],
                 'font_family': elem_data['font_family'],
-                'color': elem_data.get('color', "#3A3838"),
+                'color': elem_data.get('color', "#222121"),
                 'background_color': elem_data.get('background_color', ''),
                 'font_weight': elem_data.get('font_weight', 'normal'),
                 'text_align': elem_data.get('text_align', 'left'),
@@ -123,6 +123,9 @@ import io
 import qrcode
 from barcode import Code128
 from barcode.writer import ImageWriter
+import os
+from django.conf import settings
+from carnets.utils import generate_barcode_image, generar_imagen_carnet
 
 def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
     """
@@ -198,7 +201,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
         texto = ""
         if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
-        elif elem.tipo == 'texto':
+        elif elem.tipo == 'texto_field':
             texto = elem.texto_fijo or ""
 
         elif elem.tipo == 'imagen' and elem.imagen:
@@ -209,26 +212,52 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
         elif elem.tipo == 'logo' and not persona:
             p.drawImage(plantilla.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
-        elif elem.tipo == 'foto' and persona and persona.photo:
-            p.drawImage(persona.photo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
-        elif elem.tipo == 'foto' and not persona:
-            p.setStrokeColor(colors.grey)
-            p.rect(x, y, ancho, alto, stroke=1, fill=0)
-            p.setFillColor(HexColor('#999999'))
-            p.drawCentredString(x + ancho/2, y + alto/2, "FOTO")
-        
-        elif elem.tipo == 'barcode' and persona:
-            code = Code128(persona.employee_num, writer=ImageWriter())
-            img_buf = io.BytesIO()
-            code.write(img_buf)
-            img_buf.seek(0)
-            p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+        elif elem.tipo == 'photo':
+            if persona and persona.photo:
+                photo_path = persona.photo.path
+            else:
+                photo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'photo_default.png')
+
+            if os.path.exists(photo_path):
+                 p.drawImage(photo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
+            else:
+                # Fallback: si ni el default existe, dibuja recuadro gris
+                p.setStrokeColor(colors.grey)
+                p.setLineWidth(1)
+                p.rect(x, y, ancho, alto, stroke=1, fill=0)
+                p.setFillColor(HexColor('#999999'))
+                p.setFont('Helvetica', 8)
+                p.drawCentredString(x + ancho/2, y + alto/2, "NO PHOTO")      
+
+        elif elem.tipo == 'signature':
+            if persona and persona.signature and persona.photo.name:
+                # Si la persona tiene foto, úsala
+                signature_path = persona.signature.path
+            else:
+                # Si no tiene foto, usa la imagen por defecto
+                signature_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'signature_default.png')
+
+            if os.path.exists(signature_path):
+                p.drawImage(signature_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
+            else:
+                # Fallback: si ni el default existe, dibuja recuadro gris
+                p.setStrokeColor(colors.grey)
+                p.setLineWidth(1)
+                p.rect(x, y, ancho, alto, stroke=1, fill=0)
+                p.setFillColor(HexColor('#999999'))
+                p.setFont('Helvetica', 8)
+                p.drawCentredString(x + ancho/2, y + alto/2, "NO SIGNATURE")            
+
+        elif elem.tipo == 'barcode' and persona:    
+            #guardar el barcode
+            if persona.barcode_data:
+                barcode_file = generate_barcode_image(persona.barcode_data, persona.barcode_type or 'code128',False)
+                p.drawImage(ImageReader(barcode_file), x, y, width=ancho, height=alto)
+            #if barcode_file:                   
+               #persona.barcode_image.save(f'barcode_{persona.id}_{persona.barcode_type}.png', barcode_file)             
         elif elem.tipo == 'barcode' and not persona:
-            code = Code128(texto or datos_empleado['codigo'], writer=ImageWriter())
-            img_buf = io.BytesIO()
-            code.write(img_buf)
-            img_buf.seek(0)
-            p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+            barcode_file = generate_barcode_image(datos_empleado['code'], 'code128')
+            p.drawImage(ImageReader(barcode_file), x, y, width=ancho, height=alto)
         elif elem.tipo == 'qr' and persona:               
             # Ahora solo usa el qr_code guardado en la persona
             if persona.qr_code:
@@ -245,7 +274,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
                 p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
         elif elem.tipo == 'qr' and not persona:
             qr = qrcode.QRCode(box_size=2, border=1)
-            qr.add_data(texto or datos_empleado['codigo'])
+            qr.add_data(texto or datos_empleado['code'])
             qr.make(fit=True)
             img = qr.make_image(fill_color="black", back_color="white")
             img_buf = io.BytesIO()
@@ -256,27 +285,27 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
             # Textos con auto-ajuste
             p.setFillColor(HexColor(elem.color or "#000000"))
 
-            # Ajusta tamaño y divide en líneas
-            font_size_final, lineas = ajustar_texto_a_caja(
-                p, texto, font_name, elem.font_size, ancho - 4, alto - 4
-            )
+        # Ajusta tamaño y divide en líneas
+        font_size_final, lineas = ajustar_texto_a_caja(
+            p, texto, font_name, elem.font_size, ancho - 4, alto - 4
+        )
 
-            p.setFont(font_name, font_size_final)
-            interlineado = font_size_final * 1.2
+        p.setFont(font_name, font_size_final)
+        interlineado = font_size_final * 1.2
 
-            # Calcular Y inicial para centrar verticalmente
-            altura_total = len(lineas) * interlineado
-            y_inicial = y + alto - 2 - (alto - altura_total) / 2
+        # Calcular Y inicial para centrar verticalmente
+        altura_total = len(lineas) * interlineado
+        y_inicial = y + alto - 2 - (alto - altura_total) / 2
 
-            for i, linea in enumerate(lineas):
-                y_linea = y_inicial - (i * interlineado)
+        for i, linea in enumerate(lineas):
+            y_linea = y_inicial - (i * interlineado)
 
-                if elem.text_align == 'center':
-                    p.drawCentredString(x + ancho/2, y_linea, linea)
-                elif elem.text_align == 'right':
-                    p.drawRightString(x + ancho - 2, y_linea, linea)
-                else:
-                    p.drawString(x + 2, y_linea, linea)
+            if elem.text_align == 'center':
+                p.drawCentredString(x + ancho/2, y_linea, linea)
+            elif elem.text_align == 'right':
+                p.drawRightString(x + ancho - 2, y_linea, linea)
+            else:
+                p.drawString(x + 2, y_linea, linea)
 
 def generar_pdf_plantilla(request, pk):
     plantilla = PlantillaCarnet.objects.get(pk=pk)
@@ -296,13 +325,13 @@ def generar_pdf_plantilla(request, pk):
         p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
 
     datos_empleado = {
-        'nombre': 'JHON DOE GARCIA RODRIGUEZ',
-        'cargo': 'Developer Full Stack Senior',
-        'empresa': plantilla.company.name if plantilla.company else 'The company',
-        'identificacion': '12345678',
-        'telefono': '999-888-777',
-        'num_empleado': 'EMP-001',
-        'codigo': '123456789'
+        'name': 'JHON DOE GARCIA RODRIGUEZ',
+        'role': 'Developer Full Stack Senior',
+        'company': plantilla.company.name if plantilla.company else 'The company',
+        'identification': '12345678',
+        'phone': '999-888-777',
+        'num_employed': 'EMP-001',
+        'code': '123456789'
     }
 
     _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None)
@@ -310,9 +339,11 @@ def generar_pdf_plantilla(request, pk):
     p.showPage()
     p.save()
     buffer.seek(0)
+        
     return FileResponse(buffer, filename=f'carnet_{plantilla.id}.pdf')
 
 def generar_pdf_persona(request, persona_id):
+    from django.core.files.base import ContentFile
     try:
         #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
         persona = get_object_or_404(CarnetPersona, pk=persona_id)
@@ -333,13 +364,13 @@ def generar_pdf_persona(request, persona_id):
         
         # Datos reales del empleado
         datos_empleado = {
-            'nombre': persona.person_name.upper(),
-            'cargo': persona.person_title,
-            'empresa': persona.company.name,
-            'identificacion': persona.id_number,
-            'telefono': persona.phone,
-            'num_empleado': persona.employee_num,
-            'codigo': persona.barcode_data,
+            'name': persona.person_name.upper(),
+            'role': persona.person_title,
+            'company': persona.company.name,
+            'identification': persona.id_number,
+            'phone': persona.phone,
+            'num_employed': persona.employee_num,
+            'code': persona.barcode_data,
         }
 
         _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=persona)
@@ -347,13 +378,24 @@ def generar_pdf_persona(request, persona_id):
         p.showPage()
         p.save()
         buffer.seek(0)
-        return FileResponse(buffer, filename=f'carnet_{persona.employee_num}.pdf')
+
+        # Guardar el PDF
+        """ if persona.pdf_file:
+            try:
+                os.remove(persona.pdf_file.path)
+            except:
+                pass
+        
+        persona.pdf_file.save(f'carnet_{persona.employee_num}.pdf', ContentFile(buffer.getvalue())) """
+        
+        return FileResponse(buffer, filename=f'carnet_{persona.id_number}.pdf')
+    
     except Exception as e:
         # Esto te mostrará el error real en el navegador
         import traceback
         error_msg = f"Error al generar PDF:\n{str(e)}\n\n{traceback.format_exc()}"
         return HttpResponse(error_msg, content_type='text/plain', status=500)
-    
+
 def test_carnet(request):
     from reportlab.pdfgen import canvas
     from reportlab.lib.units import mm

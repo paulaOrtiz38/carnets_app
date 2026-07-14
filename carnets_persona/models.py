@@ -3,6 +3,7 @@ from django.db import models
 from django.conf import settings
 from carnets.models import PlantillaCarnet
 from companies.models import Company
+from carnets.utils import generate_barcode_image, generar_imagen_carnet
 
 class CarnetPersona(models.Model):
     """Tarjeta de identificación individual"""
@@ -57,9 +58,8 @@ class CarnetPersona(models.Model):
     
     # Identificación
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE)
+    plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE,verbose_name='Template')
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
-    
     # Número único de tarjeta
     card_number = models.CharField(
         max_length=50,
@@ -78,7 +78,7 @@ class CarnetPersona(models.Model):
     
     # Documentos
     id_number = models.CharField(max_length=100, db_index=True, verbose_name="ID Number")
-    id_type = models.CharField(max_length=50, choices=ID_TYPE_CHOICES, default='dni', verbose_name="ID Type")
+    id_type = models.CharField(max_length=50, choices=ID_TYPE_CHOICES, default='id', verbose_name="ID Type")
     
     # Fotos y gráficos
     photo = models.ImageField(upload_to='cards_photos/', verbose_name="Photo", null=True, blank=True)
@@ -153,11 +153,29 @@ class CarnetPersona(models.Model):
         return f"{self.person_name} {self.person_last_name}"
 
     def save(self, *args, **kwargs):
-        # Auto-genera barcode_data si está vacío
         if not self.barcode_data:
             self.barcode_data = self.card_number or str(self.id)[:12]
+  
+        #arregalr el generar el qr
+
+        # Genera barcode si no existe
+        """ if not self.barcode_image:
+            self.generar_barcode(self) """
+           
         super().save(*args, **kwargs)
 
+        # Genera la imagen compuesta después de guardar
+        # Import aquí para evitar import circular
+        from carnets.views import generar_imagen_carnet
+        
+        if not self.composite_image:
+            generar_imagen_carnet(self)
+
+    def generar_barcode(p):
+        generate_barcode_image(p.barcode_data, p.barcode_type or 'code128',False)
+
+   
+    
     class Meta:
         verbose_name = "Card Person"
         verbose_name_plural = "Cards Person"
