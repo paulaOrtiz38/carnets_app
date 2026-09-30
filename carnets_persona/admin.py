@@ -12,7 +12,7 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
     date_hierarchy = 'created_at'
 
     fieldsets = (
-        ('Principal Information', {
+        ('Main Information', {
             'fields': (
                 'company', 
                 'plantilla', 
@@ -103,7 +103,7 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
         if obj.updated_at:
             return obj.updated_at.strftime('%Y-%m-%d %H:%M:%S')
         return ''
-    updated_at_display.short_description = 'Updtated atl'
+    updated_at_display.short_description = 'Updated atl'
     
     def printed_count_display(self, obj):
         return obj.printed_count
@@ -130,7 +130,6 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
 
 
     def card_preview(self, obj):
-        """
         if obj.composite_image:
             return format_html(
                 '''
@@ -143,9 +142,9 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
                 obj.composite_image.url,
                 obj.plantilla.alto_mm if obj.plantilla else 85.6,
                 obj.plantilla.ancho_mm if obj.plantilla else 53.98,
-                obj.plantilla.dpi if obj.plantilla else 300
+                300
             )
-        """
+        
         return "La vista previa se generará al guardar"
     card_preview.short_description = "Vista previa de la tarjeta*"
     ##########################################

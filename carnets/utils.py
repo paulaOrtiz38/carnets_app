@@ -79,8 +79,6 @@ def generar_imagen_carnet(persona):
     """
     Genera una imagen PNG del carnet completo y la guarda en composite_image
     """
-
-    
     plantilla = persona.plantilla
 
     # Dimensiones en píxeles: 85.6mm x 54mm a 300 DPI ≈ 1012x638px
@@ -156,8 +154,7 @@ def generar_imagen_carnet(persona):
             qr_img = qr.make_image(fill_color="black", back_color="white").convert('RGBA')
             qr_img.thumbnail((w, h), Image.LANCZOS)
             img.paste(qr_img, (x, y), qr_img)
-        elif elem.tipo == 'barcode':  
-            print(f"ENTRA A BARCODE**")         
+        elif elem.tipo == 'barcode':          
             # Genera barcode            
             barcode_file = generate_barcode_image(persona.barcode_data, persona.barcode_type or 'code128',False)
             barcode = Image.open(barcode_file).convert('RGBA')
@@ -171,19 +168,28 @@ def generar_imagen_carnet(persona):
 
         else: # Textos
              # FUENTE
-            font_name = elem.font_family or 'Helvetica'
-            if elem.font_weight == 'bold':
-                if 'Helvetica' in font_name:
-                    font_name = 'Helvetica-Bold'
-                elif 'Times' in font_name:
-                    font_name = 'Times-Bold'
+            font_name = 'arial'
 
+            if elem.font_weight == 'bold':
+                font_name = 'arialbd'
+                """   if 'helvetica' in font_name:
+                    font_name = 'helveticabd'
+                elif 'times' in font_name:
+                    font_name = 'timesbd'
+                elif 'arial' in font_name:
+                    font_name = 'arialbd'
+                elif 'courier' in font_name:
+                    font_name = 'courierbd' """
+
+            print(f"FUENTE**: {font_name}")  
             # Fuente: PIL usa ttf. Por simplicidad usa default
             try:
-                font_size = int(elem.font_size * scale_factor) or elem.font_size
-                font = ImageFont.truetype("arial.ttf", font_size)
+                font_size = int(elem.font_size) or 12
+                font = ImageFont.truetype(f"{font_name}.ttf", font_size)
+                print(f"FUENTE desde el diseno: {font_name}")
             except:
                 font = ImageFont.load_default()
+                print(f"FUENTE por defecto: ")
 
             texto = datos_empleado.get(elem.tipo, elem.texto_fijo or "")
             if not texto:
@@ -219,5 +225,7 @@ def generar_imagen_carnet(persona):
 
     persona.composite_image.save(filename, ContentFile(buffer.getvalue()), save=True)
 
-    return persona.composite_image.url 
+    #return persona.composite_image.url 
+   
+    return True
     
