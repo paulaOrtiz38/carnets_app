@@ -119,6 +119,7 @@ USE_TZ = True
 
 # Para archivos estáticos
 STATIC_URL = '/static/'
+STATICFILES_DIRS = [BASE_DIR / 'static'] # si usas una carpeta global
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/

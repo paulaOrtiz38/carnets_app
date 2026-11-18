@@ -3,8 +3,8 @@ from companies.models import Company
 
 class PlantillaCarnet(models.Model):
     ORIENTACION_CHOICES = [
-        ('H', 'Horizontal'),
-        ('V', 'Vertical'),
+        ('H', 'Landscape'),
+        ('V', 'Portrait'),
     ]
     
     #company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='plantillas')
@@ -45,14 +45,30 @@ class ElementoPlantilla(models.Model):
         ('code', 'Code'),
         ('qr', 'QR'),
         ('photo', 'Photo'),
-        ('logo', 'Logo'),           # Nuevo
-        ('barcode', 'Codebar'),    # Nuevo
-        ('identification', 'Identification'),       # Nuevo
-        ('phone', 'Phone'),           # Nuevo
-        ('num_employed', 'Employed'),    # Nuevo
-        ('signature', 'Signature'),      # Nuevo
-        ('text_field', 'Field Text'),         # Nuevo
+        ('logo', 'Logo'),           
+        ('barcode', 'Codebar'),   
+        ('identification', 'Identification'),      
+        ('phone', 'Phone'),           
+        ('num_employed', 'Employed'),    
+        ('signature', 'Signature'),      
+        ('text_field', 'Field Text'),         
+        ('shape', 'Shape'), # Nuevo
     ]
+    #nuevo start
+    FIGURA_CHOICES = [
+        ('circulo', 'Circle'),
+        ('cuadrado', 'Square'),
+        ('triangulo', 'Triangule'),
+        ('estrella', 'Star'),
+        ('rectangulo', 'Rectangule'),
+    ]
+
+    figura_tipo = models.CharField(max_length=20, choices=FIGURA_CHOICES, null=True, blank=True) # Nuevo
+    fill_color = models.CharField(max_length=20, default='#000000') # Nuevo
+    opacity = models.FloatField(default=1.0) # 0.0 a 1.0 - Nuevo
+    border_color = models.CharField(max_length=20, default='#000000', null=True, blank=True)
+    border_width = models.IntegerField(default=0)
+    #nuevo fin
 
     plantilla = models.ForeignKey(PlantillaCarnet, on_delete=models.CASCADE, related_name='elementos',verbose_name='Template')
     tipo = models.CharField('Type',max_length=20, choices=TIPO_CHOICES)

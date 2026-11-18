@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
     <head>
@@ -67,15 +68,42 @@
             <h2 style="margin: 0 0 10px 0;">Editor: {{ plantilla.nombre }}</h2>
             <form method="post" action="{% url 'cambiar_orientacion' plantilla.id %}" style="display: inline-block;">
                 {% csrf_token %}
-                <label><strong>Orientación:</strong></label>
+                <label><strong>Orientation:</strong></label>
                 <select name="orientacion" onchange="this.form.submit()">
-                    <option value="H" {% if plantilla.orientacion == 'H' %}selected{% endif %}>Horizontal 85.6 x 54 mm</option>
-                    <option value="V" {% if plantilla.orientacion == 'V' %}selected{% endif %}>Vertical 54 x 85.6 mm</option>
-                </select>
+                    <option value="H" {% if plantilla.orientacion == 'H' %}selected{% endif %}>Landscape 85.6 x 54 mm</option>
+                    <option value="V" {% if plantilla.orientacion == 'V' %}selected{% endif %}>Portrait 54 x 85.6 mm</option>
+                </select>                
             </form>
             <span style="margin-left: 20px; color: #666;">
                 Tamaño: {{ canvas_w }} x {{ canvas_h }} px | Escala: 10px = 1mm
             </span>
+
+             <div class="menu-figuras">
+                <h4>Figuras</h4>
+                <button class="btn-figura" data-figura="circulo" title="Círculo">○ Círculo</button>
+                <button class="btn-figura" data-figura="cuadrado" title="Cuadrado">□ Cuadrado</button>
+                <button class="btn-figura" data-figura="triangulo" title="Triángulo">△ Triángulo</button>
+                <button class="btn-figura" data-figura="estrella" title="Estrella">☆ Estrella</button>
+                <button class="btn-figura" data-figura="rectangulo" title="Rectángulo">▭ Rectángulo</button>
+            </div>
+        </div>
+        
+       
+
+        <!-- Panel de propiedades cuando seleccionas una figura -->
+        <div id="panel-figura" style="display:none; padding:10px; border:1px solid #ad7e7e; margin-top:10px;">
+            <h5>Propiedades Figura</h5>
+            <label>Color Relleno</label>
+            <input type="color" id="figura-fill-color" value="#ff0000">
+            
+            <label>Color Borde</label>
+            <input type="color" id="figura-border-color" value="#000000">
+            
+            <label>Ancho Borde: <span id="border-width-val">0</span>px</label>
+            <input type="range" id="figura-border-width" min="0" max="10" value="0">
+            
+            <label>Opacidad: <span id="opacity-val">100</span>%</label>
+            <input type="range" id="figura-opacity" min="0" max="100" value="100">
         </div>
 
         <div class="container">
@@ -106,9 +134,9 @@
             </div>
 
             <!-- CANVAS -->
-            <div id="canvas" 
-               data-plantilla-id="{{ plantilla.id }}"
-                style="width: {{ canvas_w }}px; height: {{ canvas_h }}px;">
+     
+            <div id="canvas" data-plantilla-id="{{ plantilla.id }}"
+                style="width: {{ canvas_w }}px; height: {{ canvas_h }}px; position:relative; overflow:hidden; background:#fff;">
                 {% if plantilla.imagen_fondo %}
                 <img src="{{ plantilla.imagen_fondo.url }}"
                     style="width: 100%; height: 100%; position: absolute; pointer-events: none;">
@@ -117,24 +145,40 @@
                 {% for elem in plantilla.elementos.all %}
                 <div class="draggable" 
                     data-id="{{ elem.id }}"
+                    data-tipo="{{ elem.tipo }}"
+                    data-figura="{{ elem.figura_tipo|default:'' }}"
                     data-x="{{ elem.x }}" 
                     data-y="{{ elem.y }}"
                     data-color="{{ elem.color }}"
                     data-texto="{{ elem.texto_fijo|default:elem.tipo }}"
-                    data-bg="{{elem.background_color}}"
+                    data-bg="{{ elem.background_color }}"
                     data-weight="{{ elem.font_weight }}"
                     data-align="{{ elem.text_align }}"
                     data-fontfamily="{{ elem.font_family }}"
+                    data-fill="{{ elem.fill_color|default:'#ff0000' }}"
+                    data-border-color="{{ elem.border_color|default:'#000000' }}"
+                    data-border-width="{{ elem.border_width|default:0 }}"
+                    data-opacity="{{ elem.opacity|default:1 }}"
                     style="left: {{ elem.x }}px; 
                             top: {{ elem.y }}px;
                             width: {{ elem.width }}px; 
                             height: {{ elem.height }}px;
-                            font-size: {{ elem.font_size }}px; 
-                            font-family: {{ elem.font_family }};
-                            color: {{ elem.color }};
-                            background-color: {{elem.background_color}};
-                            justify-content: {% if elem.text_align == 'center' %}center{% elif elem.text_align == 'right' %}flex-end{% else %}flex-start{% endif %};">
+                            position:absolute;
+                            {% if elem.tipo == 'shape' %}
+                                /* Para figuras NO uses fondo de texto */
+                                background: transparent;
+                                opacity: {{ elem.opacity|default:1 }};
+                            {% else %}
+                                font-size: {{ elem.font_size }}px; 
+                                font-family: {{ elem.font_family }};
+                                color: {{ elem.color }};
+                                background-color: {{ elem.background_color }};
+                                display:flex;
+                                align-items:center;
+                                justify-content: {% if elem.text_align == 'center' %}center{% elif elem.text_align == 'right' %}flex-end{% else %}flex-start{% endif %};
+                            {% endif %}">
                     <button class="delete-btn" onclick="eliminarElemento({{ elem.id }}, this)">×</button>
+
                     {% if elem.tipo == 'photo' or elem.tipo == 'logo' %}
                         <div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">
                             {{ elem.get_tipo_display }}
@@ -144,14 +188,31 @@
                     {% elif elem.tipo == 'barcode' %}
                         <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>
                     {% elif elem.tipo == 'signature' %}
-                        <div style="background:#ddd; color:#000; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">Signature</div>
+                        <div style="background:#ddd; color:#000; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">Signature</div>                        
+                    {% elif elem.tipo == 'shape' %}
+                        {# --- AQUÍ ESTÁ EL FIX DE LAS FIGURAS --- #}
+                        {% if elem.figura_tipo == 'circulo' %}
+                        <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; border-radius:50%; background:{{ elem.background_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
+
+                        {% elif elem.figura_tipo == 'cuadrado' or elem.figura_tipo == 'rectangulo' %}
+                        <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.background_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
+
+                        {% elif elem.figura_tipo == 'triangulo' %}
+                        <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.background_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></div>
+
+                        {% elif elem.figura_tipo == 'estrella' %}
+                        <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.background_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);"></div>
+
+                        {% else %}
+                        <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.background_color|default:'#ff0000' }};"></div>
+                        {% endif %}
+
                     {% else %}
                         {{ elem.texto_fijo|default:elem.get_tipo_display }}
                     {% endif %}
                 </div>
                 {% endfor %}
             </div>
-
             <!-- PANEL PROPIEDADES -->
              <div id="propiedades" style=" width: 200px; background: white; padding: 15px;">
                 <h4>Properties</h4>
@@ -210,6 +271,7 @@
             document.querySelectorAll('.elemento-panel').forEach(el => {
                 el.addEventListener('dragstart', e => {
                     e.dataTransfer.setData('tipo', e.target.dataset.tipo);
+                    e.dataTransfer.setData('figura', e.target.dataset.figura);
                 });
             });
 
@@ -224,9 +286,12 @@
             });
 
             canvas.addEventListener('drop', async e => {
+                console.info('drop')
                 e.preventDefault();
                 canvas.classList.remove('dragover');
                 const tipo = e.dataTransfer.getData('tipo');
+                const figura = e.dataTransfer.getData('figura');
+                
                 if (!tipo) return;
 
                 const rect = canvas.getBoundingClientRect();
@@ -235,6 +300,7 @@
 
                 let width1 = 150;
                 let height1 = 40;
+                let texto_fijo1 = tipo;
 
                 if (tipo == 'photo') {
                     width1 = 189;
@@ -248,9 +314,19 @@
                 }else if (tipo == 'signature') {
                     width1 = 180;
                     height1 = 60;
+                }else if (tipo == 'shape') {
+                    /* width1 = 80;
+                    height1 = 80;
+                    figura_tipo = figura;
+                    background_color= '#130e0e';
+                    border_color= '#000000';
+                    border_width= 0;
+                    opacity= 1.0;
+                    texto_fijo1 = figura; */
                 }
 
-                const res = await fetch("{% url 'crear_elemento' %}", {
+                console.info(tipo)
+                const res = await fetch("{% url 'save_elemento' %}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -262,21 +338,25 @@
                         x: x,
                         y: y,
                         color:'#000000',
-                        texto_fijo:tipo,
+                        texto_fijo:texto_fijo1,
+                        figura_tipo: figura,
                         width: width1,
-                        height: height1
+                        height: height1,
+                        background_color:''
                     })
                 });
                 
                 const data = await res.json();
                 if(data.status === 'ok') {
-                    crearElementoEnCanvas(data.id, tipo, x, y, data.get_tipo_display);
+                    crearElementoEnCanvasGeneral(data.id, tipo, x, y, data.get_tipo_display);
+                    
                     console.info('reload comentado')
-                    location.reload(); // Recarga para obtener el ID correcto
+                    //location.reload(); // Recarga para obtener el ID correcto
                 }
             });
             //se usa cuando se arrastra el elemento hacia el canvas pero con el reload este solo se visualiza un segundo
-            function crearElementoEnCanvas(id, tipo, x, y, texto) {
+            //DEBO ENVIAR TODO EL ELEMENTO EN EL 
+            function crearElementoEnCanvasGeneral(id, tipo, x, y, texto) {
                 const div = document.createElement('div');
                 div.className = 'draggable';
                 div.dataset.id = id;
@@ -286,6 +366,7 @@
                 div.style.top = `${y}px`;
 
                 div.dataset.tipo = tipo;
+                //div.dataset.figura = tipo;
                 div.dataset.color = '#000000';
                 div.style.backgroundColor = 'transparent';  // Línea nueva
                 div.dataset.bg = '';
@@ -295,7 +376,7 @@
 
                 div.style.width = `${['photo','logo','qr'].includes(tipo)? 150 : 150}px`;
                 div.style.height = `${['photo','logo','qr'].includes(tipo)? 150 : 40}px`;
-                
+
                 let contenido = texto;
                 
                 if (tipo === 'photo' || tipo === 'logo') {
@@ -318,6 +399,7 @@
 
             // 3. Hacer elementos draggables + resizables
             function hacerDraggable(elemento) {
+                console.info('hacer dragable')
                 interact(elemento)
                 .draggable({
                     modifiers: [
@@ -370,33 +452,41 @@
 
             
             function aplicarPropiedades() {
+                console.info('aplicarPropiedades')
                 if (!elementoSeleccionado) return;
-
                 
-                const bgInput = document.getElementById('prop-bg').value;
-                const bg = (bgInput === '#ffffff') ? '' : bgInput;
-
-                elementoSeleccionado.style.backgroundColor = bg === '' ? 'transparent' : bg;
-                elementoSeleccionado.dataset.bg = bg;
-                
+                const tipo = elementoSeleccionado.dataset.tipo;
                 const texto = document.getElementById('prop-texto').value;
                 const fontsize = document.getElementById('prop-fontsize').value;
                 const color = document.getElementById('prop-color').value;
                 const weight = document.getElementById('prop-weight').value;
                 const align = document.getElementById('prop-align').value;
+                const bgInput = document.getElementById('prop-bg').value;
+                const bg = (bgInput === '#ffffff') ? '' : bgInput;
+
+                if (['shape','Shape'].includes(tipo)) {
+                    const div = document.querySelector(`.elemento-draggable[data-id="${elementoSeleccionado.dataset.id}"]`);
+                    if (!div) return;
+                    div.style.background = bg;
+                }else{
+                   elementoSeleccionado.style.backgroundColor = bg === '' ? 'transparent' : bg;
+                }
+
+                elementoSeleccionado.dataset.bg = bg;
+
+                console.info('no shapes')
 
                 const fontfamily = document.getElementById('prop-fontfamily').value;
                 elementoSeleccionado.dataset.fontfamily = fontfamily;
                 elementoSeleccionado.style.fontFamily = fontfamily; // Para preview en HTML
 
-                // No cambiar texto si es photo/logo/qr/barcode
-                const tipo = elementoSeleccionado.dataset.tipo;
+                // No cambia texto si es photo/logo/qr/barcode
                 if (!['photo','logo','qr','barcode'].includes(tipo)) {
                    // elementoSeleccionado.childNodes[1].textContent = texto;
                 }
-
+  
                 elementoSeleccionado.style.fontSize = fontsize + 'px';
-                elementoSeleccionado.style.color = color;
+                //elementoSeleccionado.style.color = color;
 
                 elementoSeleccionado.style.fontWeight = weight;
                 elementoSeleccionado.style.justifyContent = align === 'center'? 'center' : align === 'right'? 'flex-end' : 'flex-start';
@@ -404,14 +494,13 @@
                 elementoSeleccionado.dataset.color = color;
                 elementoSeleccionado.dataset.weight = weight;
                 elementoSeleccionado.dataset.align = align;
-
                 elementoSeleccionado.dataset.texto = texto;
                 
-                console.log(elementoSeleccionado)
                 guardarPropiedades(elementoSeleccionado);
             }
 
             function seleccionarElemento(el) {
+                console.info('seleccionar elemento');
                 document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
                 el.classList.add('selected');
                 elementoSeleccionado = el;
@@ -424,8 +513,7 @@
                 document.getElementById('prop-color').value = el.dataset.color || '#000000';
                
                 // Fix: si no hay bg, pone #ffffff en el picker pero no toca el style
-                const bg = el.dataset.bg || '';
-                console.log(el)
+                const bg = el.dataset.bg || '';                
                 document.getElementById('prop-bg').value = bg === '' ? '#ffffff' : bg;
 
                 document.getElementById('prop-weight').value = el.dataset.weight || 'normal';
@@ -434,6 +522,7 @@
             }
 
             function quitarFondo() {
+                //console.info('quitar fondo');
                 if (!elementoSeleccionado) return;
                 elementoSeleccionado.style.backgroundColor = '';
                 elementoSeleccionado.dataset.bg = '';
@@ -442,6 +531,7 @@
             }
 
             function guardarPosicion(el) {
+                console.info('guardar posicion');
                 fetch("{% url 'actualizar_elemento' %}", {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrftoken},
@@ -455,7 +545,9 @@
                 });
             }
 
+            //actualiza el elemento en la base de datos
             function guardarPropiedades(el) {
+                console.info('guardar propiedades');
                 fetch("{% url 'actualizar_elemento' %}", {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrftoken},
@@ -466,6 +558,7 @@
                         font_family: el.dataset.fontfamily, // Esta línea es clave
                         color: el.dataset.color,
                         background_color: el.dataset.bg,
+                        fill_color: el.dataset.bg,
                         font_weight: el.dataset.weight,
                         text_align: el.dataset.align,
                         texto_fijo: el.dataset.texto,
@@ -478,6 +571,7 @@
             }
             
             async function eliminarElemento(id, btn) {
+                console.info('eliminar elemento');
                 if(!confirm('¿Eliminar elemento?')) return;
                 
                 await fetch("{% url 'eliminar_elemento' %}", {
@@ -498,6 +592,18 @@
                     document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
                 }
             });
+
+            function getCsrfToken() {
+                return '{{ csrf_token }}';
+            }
+           
+            function templateId(){              
+                return plantillaId                
+            }
+
         </script>
+       
+        <script src="{% static 'js/editor.js' %}"></script>
+
     </body>
 </html>

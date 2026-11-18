@@ -76,4 +76,10 @@ http://127.0.0.1:8000/plantilla/1/editar/
 http://127.0.0.1:8000/admin
 paula
 12345
+admin
+123456Admin
+
+test1
+test12345+
+tool database PGADMIN
 

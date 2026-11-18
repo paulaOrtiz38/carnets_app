@@ -28,29 +28,68 @@ def cambiar_orientacion(request, pk):
     plantilla.save()
     return redirect('editar_plantilla', pk=pk)
 
+    """@require_POST
+    def crear_elemento(request):
+        data = json.loads(request.body)
+        
+        texto = data['texto_fijo'] or data['tipo']
+        
+        elemento = ElementoPlantilla.objects.create(
+            plantilla_id=data['plantilla_id'],
+            tipo = data['tipo'],
+            figura_tipo = data['figura_tipo'],
+            x=float(data['x']),
+            y=float(data['y']),
+            color=data['color'],
+            texto_fijo = texto,
+            width=float(data.get('width', 150)),
+            height=float(data.get('height', 40))
+        )
+        return JsonResponse({
+            'status': 'ok',
+            'id': elemento.id,
+            'tipo': elemento.tipo,
+            'get_tipo_display': elemento.get_tipo_display()
+        }) """
 @require_POST
-def crear_elemento(request):
+def save_elemento(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Solo POST'}, status=405)
+    
     data = json.loads(request.body)
-    
     texto = data['texto_fijo'] or data['tipo']
-    
-    elemento = ElementoPlantilla.objects.create(
-        plantilla_id=data['plantilla_id'],
-        tipo=data['tipo'],
-        x=float(data['x']),
-        y=float(data['y']),
-        color=data['color'],
-        texto_fijo = texto,
-        width=float(data.get('width', 150)),
-        height=float(data.get('height', 40))
-    )
-    return JsonResponse({
-        'status': 'ok',
-        'id': elemento.id,
-        'tipo': elemento.tipo,
-        'get_tipo_display': elemento.get_tipo_display()
-    })
+    plantilla = PlantillaCarnet.objects.get(id=data['plantilla_id'])
 
+    elemento_id = data.get('id')
+    
+    if elemento_id:
+        try:
+            elem = ElementoPlantilla.objects.get(id=elemento_id, plantilla=plantilla)
+        except ElementoPlantilla.DoesNotExist:
+            # Si el id no existe, lo crea pero con ese id no, crea nuevo
+            elem = ElementoPlantilla(plantilla=plantilla)
+    else:
+        # No tiene id -> es nuevo, crea uno
+        elem = ElementoPlantilla(plantilla=plantilla)
+
+    elem.tipo = data['tipo']
+    elem.figura_tipo = data.get('figura_tipo') or 'null'
+    elem.texto_fijo = texto
+    elem.x = float(data['x'])
+    elem.y = float(data['y'])
+    elem.width = float(data['width'])
+    elem.height = float(data['height'])
+    elem.fill_color = data.get('fill_color') or ''
+    elem.background_color = data.get('background_color') or ''
+    elem.border_color = data.get('border_color') or '#000000'
+    elem.border_width = data.get('border_width') or 0
+    elem.opacity = data.get('opacity') or 1
+    elem.save()
+
+    return JsonResponse({'status': 'ok', 'id': elem.id,  'tipo': elem.tipo,
+            'get_tipo_display': elem.get_tipo_display()})
+
+#no se esta usando
 @csrf_exempt
 def guardar_plantilla(request, pk):
     if request.method == 'POST':
@@ -94,7 +133,7 @@ def actualizar_elemento(request):
 
     # Lista completa de campos que se pueden actualizar
     campos = ['x','y','width','height','font_size','font_family','color',
-              'background_color','font_weight','text_align','texto_fijo']
+              'background_color','font_weight','text_align','texto_fijo','fill_color']
     
     for campo in campos:
         if campo in data:
@@ -281,6 +320,55 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
             img.save(img_buf, format='PNG')
             img_buf.seek(0)
             p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
+        #nuevo
+        elif elem.tipo == 'shape':
+            
+            fill = elem.fill_color or '#ff0000'
+            opacity = elem.opacity or 1.0
+            border_color = elem.border_color or '#000000'
+            border_width = elem.border_width or 0
+
+            # Aplica opacidad
+            p.saveState()
+            p.setFillAlpha(opacity)
+            p.setStrokeAlpha(opacity)
+
+            p.setFillColor(HexColor(fill))
+            p.setStrokeColor(HexColor(border_color))
+            p.setLineWidth(border_width)
+
+            if elem.figura_tipo == 'circulo':
+                p.ellipse(x, y, x+ancho, y+alto, stroke=1 if border_width>0 else 0, fill=1)
+            elif elem.figura_tipo in ['cuadrado', 'rectangulo']:
+                p.rect(x, y, ancho, alto, stroke=1 if border_width>0 else 0, fill=1)
+            elif elem.figura_tipo == 'triangulo':
+                path = p.beginPath()
+                path.moveTo(x + ancho/2, y + alto)
+                path.lineTo(x, y)
+                path.lineTo(x + ancho, y)
+                path.close()
+                p.drawPath(path, stroke=1 if border_width>0 else 0, fill=1)
+            elif elem.figura_tipo == 'estrella':
+                # Estrella de 10 puntos
+                import math
+                path = p.beginPath()
+                cx, cy = x + ancho/2, y + alto/2
+                r_outer = min(ancho, alto)/2
+                r_inner = r_outer * 0.4
+                for i in range(10):
+                    angle = math.radians(90 + i * 36)
+                    r = r_outer if i % 2 == 0 else r_inner
+                    px = cx + r * math.cos(angle)
+                    py = cy + r * math.sin(angle)
+                    if i == 0:
+                        path.moveTo(px, py)
+                    else:
+                        path.lineTo(px, py)
+                path.close()
+                p.drawPath(path, stroke=1 if border_width>0 else 0, fill=1)
+
+            p.restoreState()
+        #end nuevo
         else:
             # Textos con auto-ajuste
             p.setFillColor(HexColor(elem.color or "#000000"))
