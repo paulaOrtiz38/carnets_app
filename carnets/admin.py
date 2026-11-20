@@ -22,10 +22,22 @@ class PlantillaCarnetAdmin(admin.ModelAdmin):
 
     inlines = [ElementoPlantillaInline]
 
-    def editar_canvas(self, obj):
-        url = f"/plantilla/{obj.id}/editar/"
-        return format_html('<a class="button" href="{}" target="_blank">Edit View</a>', url)
+        # El editor no ve owner ni created_by en el form del admin
+    def get_fields(self, request, obj=None):
+        if request.user.is_superuser:
+            return ['nombre', 'company', 'orientacion', 'imagen_fondo', 'owner', 'created_by']
+        return ['nombre', 'company', 'orientacion', 'imagen_fondo']
 
+    # O más fácil: hazlos solo lectura
+    readonly_fields = ['created_by', 'owner']
+
+    def editar_canvas(self, obj):
+        # reverse arma la URL correcta: /templates/1/editor/
+        url = reverse('editor_canvas', args=[obj.id])
+        return format_html(
+            '<a class="button" href="{}" target="_blank" style="background:#2a5de9;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">Edit View</a>',
+            url
+        )
     editar_canvas.short_description = "Edit View"
     editar_canvas.allow_tags = True
 

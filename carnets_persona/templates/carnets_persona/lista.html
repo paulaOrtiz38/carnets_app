@@ -1,0 +1,78 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mis Tarjetas</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #2a5de9; color: #fff; }
+    .btn { padding: 8px 14px; background: #2a5de9; color: #fff; text-decoration: none; border-radius: 4px; display: inline-block; }
+    .btn-edit { background: #f39c12; }
+    .btn-ver { background: #27ae60; }
+    .filtro { background: #f5f5f5; padding: 15px; border-radius: 6px; display: flex; gap: 10px; align-items: center; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div class="top">
+  <h2>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h2>
+  <div>
+    <span>Hola, {{ request.user.username }} ({{ request.user.profile.rol }})</span> |
+    <a href="{% url 'logout' %}">Salir</a>
+  </div>
+</div>
+
+<a href="{% url 'crear_tarjeta' %}" class="btn">+ Crear Tarjeta</a>
+<a href="{% url 'lista_templates' %}" class="btn" style="background:#555;">Ver Plantillas</a>
+
+{% if es_admin %}
+<!-- SOLO EL ADMIN VE EL FILTRO -->
+<div class="filtro" style="margin-top:15px;">
+  <form method="get" style="display:flex; gap:10px; align-items:center;">
+    <label><b>Filtrar por usuario:</b></label>
+    <select name="usuario" onchange="this.form.submit()">
+      <option value="">-- Todos los usuarios --</option>
+      {% for u in usuarios %}
+      <option value="{{ u.id }}" {% if filtro_usuario == u.id|stringformat:"s" %}selected{% endif %}>
+        {{ u.username }} ({{ u.carnets_creados.count }})
+      </option>
+      {% endfor %}
+    </select>
+    {% if filtro_usuario %}
+    <a href="{% url 'lista_tarjetas' %}">Limpiar filtro</a>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+
+<table>
+  <tr>
+    <th>Nombre</th>
+    <th>Empresa</th>
+    <th>Plantilla</th>
+    <th>N° Empleado</th>
+    {% if es_admin %}<th>Creado por</th>{% endif %}
+    <th>Acciones</th>
+  </tr>
+  {% for t in tarjetas %}
+  <tr>
+    <td>{{ t.person_name }} {{ t.person_last_name }}</td>
+    <td>{{ t.company.name }}</td>
+    <td>{{ t.plantilla.nombre }}</td>
+    <td>{{ t.employee_num }}</td>
+    {% if es_admin %}<td>{{ t.created_by.username }}</td>{% endif %}
+    <td>
+      <a href="{% url 'ver_tarjeta' t.id %}" class="btn btn-ver">Ver</a>
+      <a href="{% url 'editar_tarjeta' t.id %}" class="btn btn-edit">Editar</a>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" style="text-align:center;">No hay tarjetas todavía. Crea la primera.</td></tr>
+  {% endfor %}
+</table>
+
+</body>
+</html>

@@ -1,9 +1,9 @@
 import uuid
 from django.db import models
-from django.conf import settings
 from carnets.models import PlantillaCarnet
 from companies.models import Company
 from carnets.utils import generate_barcode_image, generar_imagen_carnet
+from django.contrib.auth.models import User
 
 class CarnetPersona(models.Model):
     """Tarjeta de identificación individual"""
@@ -107,7 +107,7 @@ class CarnetPersona(models.Model):
     printed = models.BooleanField(default=False, verbose_name="Printed")
     printed_at = models.DateTimeField(null=True, blank=True, verbose_name="Printed at")
     printed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -130,17 +130,14 @@ class CarnetPersona(models.Model):
     )
     
     # Auditoría
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='created_cards',
-        verbose_name="Created by"
-    )
+
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Created at")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Updated at")
     last_accessed = models.DateTimeField(null=True, blank=True, verbose_name="Last accessed")
+
+
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_cards')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='owner_card')
     
     # Metadata adicional
     metadata = models.JSONField(default=dict, blank=True, verbose_name="Metadata")

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Crear Tarjeta</title></head>
+<body style="font-family:Arial; padding:20px;">
+  <h2>Crear Tarjeta</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" style="padding:10px 20px; background:#2a5de9; color:#fff; border:none;">Guardar</button>
+    <a href="{% url 'lista_tarjetas' %}">Cancelar</a>
+  </form>
+</body>
+</html>

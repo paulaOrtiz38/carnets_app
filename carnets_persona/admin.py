@@ -1,13 +1,14 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from.models import CarnetPersona
+from django.urls import reverse
 
 @admin.register(CarnetPersona)
 class CarnetPersonaAdmin(admin.ModelAdmin):
     # Configuración de listado
     list_display = ['card_number','phone' ,'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'btn_pdf']
-    list_filter = ['company', 'status', 'card_type', 'printed']
-    search_fields = ['card_number', 'person_name', 'id_number', 'employee_num']
+    list_filter = ['company', 'status', 'card_type']
+    search_fields = ['card_number', 'person_name','person_last_name', 'id_number', 'employee_num']
     list_per_page = 50
     date_hierarchy = 'created_at'
 
@@ -79,6 +80,18 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
 
     # Relaciones con widget de búsqueda
     raw_id_fields = ['company','printed_by']
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        return qs.filter(created_by=request.user)
+
+    def save_model(self, request, obj, form, change):
+        if not obj.created_by:
+            obj.created_by = request.user
+            obj.owner = request.user
+        super().save_model(request, obj, form, change)
    
     # Métodos personalizados para display (solo lectura)
     def get_issue_date(self, obj):
@@ -162,9 +175,10 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
     foto_preview_large.short_description = 'Preview'
 
     def btn_pdf(self, obj):
+        url = reverse('pdf_tarjeta', args=[obj.id])
         return format_html(
-            '<a class="button" href="/persona/{}/pdf/" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF</a>',
-            obj.id
-        )
-    btn_pdf.short_description = 'Card'
+                '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF</a>',
+                url
+            )
+    btn_pdf.short_description = 'Card PDF'
 

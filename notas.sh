@@ -71,6 +71,7 @@ python manage.py createsuperuser
 
 
 http://127.0.0.1:8000/plantilla/1/editar/
+http://127.0.0.1:8000/templates/7/editor/
 
 
 http://127.0.0.1:8000/admin

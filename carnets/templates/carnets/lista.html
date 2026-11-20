@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><title>Mis Plantillas</title></head>
+<body style="font-family:Arial; padding:20px;">
+  <h2>{% if request.user.profile.rol == 'admin' %}Todas las Plantillas{% else %}Mis Plantillas{% endif %}</h2>
+  <a href="{% url 'crear_template' %}" style="padding:8px 14px; background:#2a5de9; color:#fff; text-decoration:none;">+ Add Template</a>
+  <a href="{% url 'lista_tarjetas' %}" style="padding:8px 14px; background:#27ae60; color:#fff; text-decoration:none;">Cards</a>
+  <ul>
+    {% for p in plantillas %}
+    <li style="margin:10px 0;">
+      {{ p.nombre }} - {{ p.company.name }} - Owner: {{ p.owner.username }}
+      <a href="{% url 'editar_template' p.id %}">Editar</a> 
+    </li>
+    {% empty %}
+    <li>No hay plantillas todavía</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>

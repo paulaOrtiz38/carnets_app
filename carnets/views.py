@@ -9,43 +9,59 @@ from barcode.writer import ImageWriter
 import json
 from .models import PlantillaCarnet, ElementoPlantilla
 from carnets_persona.models import CarnetPersona
-
-from .models import PlantillaCarnet
 from .forms import PlantillaForm
 
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 
+from django.contrib.auth.decorators import login_required
+
 def es_admin(user):
     return user.is_superuser or (hasattr(user, 'profile') and user.profile.rol == 'admin')
+
+@login_required
+def home_redirect(request):
+    # Admin -> admin de Django
+    if request.user.is_superuser:
+        return redirect('/admin/')
+    # Editor -> sus plantillas
+    return redirect('lista_templates')
+
+
 
 @login_required
 def lista_templates(request):
     # ADMIN: ve TODO
     # EDITOR: solo ve lo que creó
     if es_admin(request.user):
-        plantillas = PlantillaCarnet.objects.all().order_by('-created_at')
-    else:
-        plantillas = PlantillaCarnet.objects.filter(owner=request.user).order_by('-created_at')
-
+        return redirect('/admin/carnets/plantillacarnet/')
+   
+    print('entra a lista HTML:') # probar
+    plantillas = PlantillaCarnet.objects.filter(owner=request.user).order_by('-created_at')
     return render(request, 'carnets/lista.html', {'plantillas': plantillas})
 
 @login_required
 def crear_template(request):
+
+    if es_admin(request.user):
+        return redirect('/admin/carnets/plantillacarnet/add/')
+    
     if request.method == 'POST':
-        form = PlantillaForm(request.POST, request.FILES)
+        form = PlantillaForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
             plantilla = form.save(commit=False)
-            plantilla.owner = request.user  # <-- dueño = quien lo creó
+            plantilla.owner = request.user
             plantilla.created_by = request.user
+            if request.user.profile.company:
+                plantilla.company = request.user.profile.company
             plantilla.save()
             return redirect('lista_templates')
     else:
-        form = PlantillaForm()
+        form = PlantillaForm(user=request.user)
     return render(request, 'carnets/crear.html', {'form': form})
 
 @login_required
-def editar_template(request, pk):
+def editar_templateNO(request, pk):
     # Si es editor y no es dueño, no puede entrar
     if es_admin(request.user):
         plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
@@ -66,7 +82,7 @@ def editar_template(request, pk):
 
 #fin add
 @login_required
-def editar_plantilla(request, pk):
+def editar_template(request, pk):
     if es_admin(request.user):
         plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
     else:
@@ -88,7 +104,7 @@ def cambiar_orientacion(request, pk):
     plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
     plantilla.orientacion = request.POST.get('orientacion', 'H')
     plantilla.save()
-    return redirect('editar_plantilla', pk=pk)
+    return redirect('editar_template', pk=pk)
 
     """@require_POST
     def crear_elemento(request):
@@ -492,11 +508,15 @@ def generar_pdf_plantilla(request, pk):
         
     return FileResponse(buffer, filename=f'carnet_{plantilla.id}.pdf')
 
-def generar_pdf_persona(request, persona_id):
+def generar_pdf_persona(request, pk):
     from django.core.files.base import ContentFile
     try:
         #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
-        persona = get_object_or_404(CarnetPersona, pk=persona_id)
+        if request.user.is_superuser or (hasattr(request.user, 'profile') and request.user.profile.rol == 'admin'):
+            persona = get_object_or_404(CarnetPersona, pk=pk)
+        else:
+            persona = get_object_or_404(CarnetPersona, pk=pk, created_by=request.user)
+        
         plantilla = persona.plantilla
     
         # Horizontal: 85.6mm ancho x 54mm alto
