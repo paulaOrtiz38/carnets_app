@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html><body style="font-family:Arial; padding:20px;">
+  <h2>{{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</h2>
+  <p><b>Empresa:</b> {{ tarjeta.company.name }}</p>
+  <p><b>Cargo:</b> {{ tarjeta.person_title }}</p>
+  {% if tarjeta.photo %}<img src="{{ tarjeta.photo.url }}" style="width:150px;">{% endif %}
+  <br><br><a href="{% url 'lista_tarjetas' %}">Volver</a>
+</body></html>

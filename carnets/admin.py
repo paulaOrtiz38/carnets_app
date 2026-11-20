@@ -42,8 +42,8 @@ class PlantillaCarnetAdmin(admin.ModelAdmin):
     editar_canvas.allow_tags = True
 
     def descargar_pdf(self, obj):
-        url = reverse('generar_pdf', args=[obj.id])
-        return format_html('<a class="button" href="{}" target="_blank">PDF</a>', url)
+        url = reverse('generar_template_pdf', args=[obj.id])
+        return format_html('<a class="button" href="{}" target="_blank">TEMPLATE PDF</a>', url)
     descargar_pdf.short_description = "Preview"
 
     # Si es editor, solo ve las suyas en el admin

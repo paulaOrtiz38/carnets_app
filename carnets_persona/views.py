@@ -42,24 +42,31 @@ def crear_tarjeta(request):
 
 @login_required
 def editar_tarjeta(request, pk):
-    # EDITOR: solo puede editar la suya, ADMIN: cualquiera
     if es_admin(request.user):
         tarjeta = get_object_or_404(CarnetPersona, pk=pk)
     else:
         tarjeta = get_object_or_404(CarnetPersona, pk=pk, created_by=request.user)
 
     if request.method == 'POST':
-        form = CarnetPersonaForm(request.POST, request.FILES, instance=tarjeta, user=request.user)
+        form = CarnetPersonaForm(request.POST, request.FILES, instance=tarjeta)
+        # Filtra aquí, después de crear el form
+        if hasattr(request.user, 'profile') and request.user.profile.rol == 'editor' and request.user.profile.company:
+            form.fields['company'].queryset = form.fields['company'].queryset.filter(id=request.user.profile.company.id)
+            form.fields['plantilla'].queryset = form.fields['plantilla'].queryset.filter(owner=request.user)
+        
         if form.is_valid():
             tarjeta = form.save(commit=False)
-            # No deja cambiar de empresa si es editor
             if hasattr(request.user, 'profile') and request.user.profile.rol == 'editor' and request.user.profile.company:
                 tarjeta.company = request.user.profile.company
-
             tarjeta.save()
             return redirect('lista_tarjetas')
     else:
-        form = CarnetPersonaForm(instance=tarjeta, user=request.user)
+        form = CarnetPersonaForm(instance=tarjeta)
+        # Filtra aquí también para el GET
+        if hasattr(request.user, 'profile') and request.user.profile.rol == 'editor' and request.user.profile.company:
+            form.fields['company'].queryset = form.fields['company'].queryset.filter(id=request.user.profile.company.id)
+            form.fields['plantilla'].queryset = form.fields['plantilla'].queryset.filter(owner=request.user)
+
     return render(request, 'carnets_persona/editar.html', {'form': form, 'tarjeta': tarjeta})
 
 @login_required

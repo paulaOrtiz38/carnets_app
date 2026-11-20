@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><body style="font-family:Arial; padding:20px;">
+  <h2>Editar Tarjeta - {{ tarjeta.person_name }}</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Actualizar</button>
+    <a href="{% url 'lista_tarjetas' %}">Volver</a>
+  </form>
+</body></html>

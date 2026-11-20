@@ -106,29 +106,6 @@ def cambiar_orientacion(request, pk):
     plantilla.save()
     return redirect('editar_template', pk=pk)
 
-    """@require_POST
-    def crear_elemento(request):
-        data = json.loads(request.body)
-        
-        texto = data['texto_fijo'] or data['tipo']
-        
-        elemento = ElementoPlantilla.objects.create(
-            plantilla_id=data['plantilla_id'],
-            tipo = data['tipo'],
-            figura_tipo = data['figura_tipo'],
-            x=float(data['x']),
-            y=float(data['y']),
-            color=data['color'],
-            texto_fijo = texto,
-            width=float(data.get('width', 150)),
-            height=float(data.get('height', 40))
-        )
-        return JsonResponse({
-            'status': 'ok',
-            'id': elemento.id,
-            'tipo': elemento.tipo,
-            'get_tipo_display': elemento.get_tipo_display()
-        }) """
 @require_POST
 def save_elemento(request):
     if request.method != 'POST':

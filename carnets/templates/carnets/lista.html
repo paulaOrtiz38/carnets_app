@@ -9,7 +9,11 @@
     {% for p in plantillas %}
     <li style="margin:10px 0;">
       {{ p.nombre }} - {{ p.company.name }} - Owner: {{ p.owner.username }}
-      <a href="{% url 'editar_template' p.id %}">Editar</a> 
+      <a href="{% url 'editor_canvas' p.id %}">Editar</a> 
+      <a href="{% url 'generar_template_pdf' p.id %}" target="_blank" 
+          style="background: #789e59; color: white; padding: 5px; text-decoration: none; border-radius: 5px;">
+          View PDF
+      </a>
     </li>
     {% empty %}
     <li>No hay plantillas todavía</li>

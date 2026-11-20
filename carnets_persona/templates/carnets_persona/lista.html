@@ -11,6 +11,7 @@
     .btn { padding: 8px 14px; background: #2a5de9; color: #fff; text-decoration: none; border-radius: 4px; display: inline-block; }
     .btn-edit { background: #f39c12; }
     .btn-ver { background: #27ae60; }
+    .btn-pdf { background: #98d169; }
     .filtro { background: #f5f5f5; padding: 15px; border-radius: 6px; display: flex; gap: 10px; align-items: center; }
     .top { display: flex; justify-content: space-between; align-items: center; }
   </style>
@@ -65,8 +66,9 @@
     <td>{{ t.employee_num }}</td>
     {% if es_admin %}<td>{{ t.created_by.username }}</td>{% endif %}
     <td>
-      <a href="{% url 'ver_tarjeta' t.id %}" class="btn btn-ver">Ver</a>
-      <a href="{% url 'editar_tarjeta' t.id %}" class="btn btn-edit">Editar</a>
+      <a href="{% url 'ver_tarjeta' t.id %}" class="btn btn-ver">View</a>
+      <a href="{% url 'editar_tarjeta' t.id %}" class="btn btn-edit">Edit</a>
+      <a href="{% url 'pdf_tarjeta' t.id %}" class="btn btn-pdf">PDF</a>
     </td>
   </tr>
   {% empty %}
