@@ -1,5 +1,6 @@
 from django.db import models
 from companies.models import Company
+from django.contrib.auth.models import User
 
 class PlantillaCarnet(models.Model):
     ORIENTACION_CHOICES = [
@@ -17,6 +18,10 @@ class PlantillaCarnet(models.Model):
             verbose_name='Company'
         )
     nombre = models.CharField('Template name',max_length=100)
+    # DUEÑO - quien lo creó
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='plantillas', null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='plantillas_creadas')
+    created_at = models.DateTimeField(auto_now_add=True)
     #empresa = models.ForeignKey('Empresa', on_delete=models.CASCADE)
     empresa = models.CharField('Company name',max_length=100, default='My company')
     imagen_fondo = models.ImageField('Background Image',upload_to='templates/', null=True, blank=True)
@@ -26,6 +31,9 @@ class PlantillaCarnet(models.Model):
 
     def __str__(self):
         return f"{self.company.name} - {self.nombre}"
+
+    def __str__(self):
+        return self.nombre
 
     def get_dimensiones_px(self, escala=10):
         """Escala 10 = 1mm = 10px para pantalla"""

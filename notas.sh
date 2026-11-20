@@ -79,7 +79,12 @@ paula
 admin
 123456Admin
 
+ADMIN 
+ADMIN12345
+
 test1
 test12345+
+
+
 tool database PGADMIN
 

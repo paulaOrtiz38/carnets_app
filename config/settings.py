@@ -37,9 +37,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'carnets',  # Agrega tu app
+    'carnets',
     'companies',
     'carnets_persona',
+    'accounts'
 ]
 
 MIDDLEWARE = [

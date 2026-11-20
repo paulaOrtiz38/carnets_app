@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.text import slugify
+from django.contrib.auth.models import User
 
 class Company(models.Model):
     SUBSCRIPTION_PLANS = [
@@ -10,6 +11,7 @@ class Company(models.Model):
     ]
 
     name = models.CharField('Name', max_length=200)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='companies', null=True, blank=True)
     slug = models.SlugField('Slug', max_length=200, unique=True, blank=True)
     contact_email = models.EmailField('Contact Email', blank=True, null=True)
     contact_phone = models.CharField('Contact Phone', max_length=50, blank=True, null=True)

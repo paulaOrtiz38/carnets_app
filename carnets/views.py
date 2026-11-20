@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -9,11 +10,72 @@ import json
 from .models import PlantillaCarnet, ElementoPlantilla
 from carnets_persona.models import CarnetPersona
 
+from .models import PlantillaCarnet
+from .forms import PlantillaForm
+
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 
+def es_admin(user):
+    return user.is_superuser or (hasattr(user, 'profile') and user.profile.rol == 'admin')
+
+@login_required
+def lista_templates(request):
+    # ADMIN: ve TODO
+    # EDITOR: solo ve lo que creó
+    if es_admin(request.user):
+        plantillas = PlantillaCarnet.objects.all().order_by('-created_at')
+    else:
+        plantillas = PlantillaCarnet.objects.filter(owner=request.user).order_by('-created_at')
+
+    return render(request, 'carnets/lista.html', {'plantillas': plantillas})
+
+@login_required
+def crear_template(request):
+    if request.method == 'POST':
+        form = PlantillaForm(request.POST, request.FILES)
+        if form.is_valid():
+            plantilla = form.save(commit=False)
+            plantilla.owner = request.user  # <-- dueño = quien lo creó
+            plantilla.created_by = request.user
+            plantilla.save()
+            return redirect('lista_templates')
+    else:
+        form = PlantillaForm()
+    return render(request, 'carnets/crear.html', {'form': form})
+
+@login_required
+def editar_template(request, pk):
+    # Si es editor y no es dueño, no puede entrar
+    if es_admin(request.user):
+        plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
+    else:
+        plantilla = get_object_or_404(PlantillaCarnet, pk=pk, owner=request.user)
+
+    if request.method == 'POST':
+        form = PlantillaForm(request.POST, request.FILES, instance=plantilla)
+        if form.is_valid():
+             # No dejamos que cambie el dueño al editar
+            plantilla = form.save(commit=False)
+            # No tocas owner ni created_by aquí
+            plantilla.save()
+            return redirect('lista_templates')
+    else:
+        form = PlantillaForm(instance=plantilla)
+    return render(request, 'carnets/editar.html', {'form': form, 'plantilla': plantilla})
+
+#fin add
+@login_required
 def editar_plantilla(request, pk):
-    plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
+    if es_admin(request.user):
+        plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
+    else:
+        plantilla = get_object_or_404(PlantillaCarnet, pk=pk, owner=request.user)
+    
+    canvas_w = 856 if plantilla.orientacion == 'H' else 540
+    canvas_h = 540 if plantilla.orientacion == 'H' else 856
+    return render(request, 'carnets/editor_plantilla.html', {'plantilla': plantilla, 'canvas_w': canvas_w, 'canvas_h': canvas_h})
+
     dims = plantilla.get_dimensiones_px()
     return render(request, 'carnets/editor_plantilla.html', {
         'plantilla': plantilla,

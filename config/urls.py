@@ -6,6 +6,9 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('carnets.urls')),
+    path('accounts/', include('django.contrib.auth.urls')), # login/logout
+    path('templates/', include('carnets.urls')),
+    path('usuarios/', include('accounts.urls')),
 ]
 
 if settings.DEBUG:
