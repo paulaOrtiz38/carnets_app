@@ -249,7 +249,7 @@ def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto
 def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
     """Función auxiliar para dibujar elementos. w=ancho, h=alto del carnet"""
     
-    for elem in plantilla.elementos.all():
+    for elem in plantilla:
         x = (elem.x / 10) * mm
         y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
         ancho = (elem.width / 10) * mm
@@ -435,6 +435,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
 
 def generar_pdf_plantilla(request, pk):
     plantilla = PlantillaCarnet.objects.get(pk=pk)
+    cara_filtro = request.GET.get('cara', None)
     #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk='5e3a9bcc-ae01-44d6-b72f-2f7118199c8e')
     # Horizontal: 85.6mm ancho x 54mm alto
     # Vertical: 54mm ancho x 85.6mm alto
@@ -460,7 +461,17 @@ def generar_pdf_plantilla(request, pk):
         'code': '123456789'
     }
 
-    _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None)
+    # SOLO AGREGA ESTE FOR
+    
+    if cara_filtro == 'front':
+        elementos = plantilla.elementos.filter(cara__in=['front', '', None])
+    else:
+        elementos = plantilla.elementos.filter(cara='back')
+
+    if cara_filtro == 'back' and not elementos.exists():
+         return
+
+    _dibujar_elementos_pdf(p, elementos, datos_empleado, w, h, persona=None)
 
     p.showPage()
     p.save()
