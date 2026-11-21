@@ -60,26 +60,6 @@ def crear_template(request):
         form = PlantillaForm(user=request.user)
     return render(request, 'carnets/crear.html', {'form': form})
 
-@login_required
-def editar_templateNO(request, pk):
-    # Si es editor y no es dueño, no puede entrar
-    if es_admin(request.user):
-        plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
-    else:
-        plantilla = get_object_or_404(PlantillaCarnet, pk=pk, owner=request.user)
-
-    if request.method == 'POST':
-        form = PlantillaForm(request.POST, request.FILES, instance=plantilla)
-        if form.is_valid():
-             # No dejamos que cambie el dueño al editar
-            plantilla = form.save(commit=False)
-            # No tocas owner ni created_by aquí
-            plantilla.save()
-            return redirect('lista_templates')
-    else:
-        form = PlantillaForm(instance=plantilla)
-    return render(request, 'carnets/editar.html', {'form': form, 'plantilla': plantilla})
-
 #fin add
 @login_required
 def editar_template(request, pk):
@@ -87,10 +67,11 @@ def editar_template(request, pk):
         plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
     else:
         plantilla = get_object_or_404(PlantillaCarnet, pk=pk, owner=request.user)
-    
+
+    cara_actual = request.GET.get('cara', 'front')
     canvas_w = 856 if plantilla.orientacion == 'H' else 540
     canvas_h = 540 if plantilla.orientacion == 'H' else 856
-    return render(request, 'carnets/editor_plantilla.html', {'plantilla': plantilla, 'canvas_w': canvas_w, 'canvas_h': canvas_h})
+    return render(request, 'carnets/editor_plantilla.html', {'plantilla': plantilla, 'canvas_w': canvas_w, 'canvas_h': canvas_h, 'cara_actual': cara_actual,})
 
     dims = plantilla.get_dimensiones_px()
     return render(request, 'carnets/editor_plantilla.html', {
@@ -104,7 +85,7 @@ def cambiar_orientacion(request, pk):
     plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
     plantilla.orientacion = request.POST.get('orientacion', 'H')
     plantilla.save()
-    return redirect('editar_template', pk=pk)
+    return redirect('editor_canvas', pk=pk)
 
 @require_POST
 def save_elemento(request):
@@ -113,6 +94,7 @@ def save_elemento(request):
     
     data = json.loads(request.body)
     texto = data['texto_fijo'] or data['tipo']
+    cara = data.get('cara', 'front') #new
     plantilla = PlantillaCarnet.objects.get(id=data['plantilla_id'])
 
     elemento_id = data.get('id')
@@ -139,6 +121,7 @@ def save_elemento(request):
     elem.border_color = data.get('border_color') or '#000000'
     elem.border_width = data.get('border_width') or 0
     elem.opacity = data.get('opacity') or 1
+    elem.cara = data.get('cara') or ''
     elem.save()
 
     return JsonResponse({'status': 'ok', 'id': elem.id,  'tipo': elem.tipo,

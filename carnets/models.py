@@ -71,8 +71,16 @@ class ElementoPlantilla(models.Model):
         ('rectangulo', 'Rectangule'),
     ]
 
-    figura_tipo = models.CharField(max_length=20, choices=FIGURA_CHOICES, null=True, blank=True) # Nuevo
-    fill_color = models.CharField(max_length=20, default='#000000') # Nuevo
+    CARA_CHOICES = [
+        ('front', 'Front'),
+        ('back', 'Back'),
+    ]
+
+    figura_tipo = models.CharField(max_length=20, choices=FIGURA_CHOICES, null=True, blank=True) 
+    fill_color = models.CharField(max_length=20, default='#000000') 
+
+    cara = models.CharField(max_length=10, choices=CARA_CHOICES, default='front')
+
     opacity = models.FloatField(default=1.0) # 0.0 a 1.0 - Nuevo
     border_color = models.CharField(max_length=20, default='#000000', null=True, blank=True)
     border_width = models.IntegerField(default=0)
