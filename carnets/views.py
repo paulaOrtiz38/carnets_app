@@ -487,6 +487,9 @@ def generar_pdf_persona(request, pk):
     try:
         cara_filtro = request.GET.get('cara', None)
 
+        print(f"datos request ,{cara_filtro} ")
+        print(f"datos request ,{request} ")
+
         if request.user.is_superuser or (hasattr(request.user, 'profile') and request.user.profile.rol == 'admin'):
             persona = get_object_or_404(CarnetPersona, pk=pk)
         else:

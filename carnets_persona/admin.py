@@ -6,7 +6,7 @@ from django.urls import reverse
 @admin.register(CarnetPersona)
 class CarnetPersonaAdmin(admin.ModelAdmin):
     # Configuración de listado
-    list_display = ['card_number','phone' ,'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'btn_pdf','btn_pdf_back']
+    list_display = ['card_number','phone' ,'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'botones_imprimir']
     list_filter = ['company', 'status', 'card_type']
     search_fields = ['card_number', 'person_name','person_last_name', 'id_number', 'employee_num']
     list_per_page = 50
@@ -174,19 +174,33 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
         return "No photo"
     foto_preview_large.short_description = 'Preview'
 
-    def btn_pdf(self, obj):
+    """  def btn_pdf(self, obj):
         url = reverse('pdf_tarjeta', args=[obj.id])
         return format_html(
                 '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF FRONT</a>',
                 url
             )
-    btn_pdf.short_description = 'Card PDF'
+    btn_pdf.short_description = 'Card PDF' """
 
-    def btn_pdf_back(self, obj):
-            url = reverse('pdf_tarjeta', args=[obj.id])
-            return format_html(
-                    '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF BACK</a>',
-                    url
-                )
-    btn_pdf_back.short_description = 'Card back PDF'
+    # botones arriba en el detalle
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        extra_context = extra_context or {}
+        if object_id:
+            try:
+                obj = CarnetPersona.objects.get(pk=object_id)
+                extra_context['botones_imprimir'] = self.botones_imprimir(obj)
+            except CarnetPersona.DoesNotExist:
+                pass
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def botones_imprimir(self, obj):
+        url_frente = reverse('pdf_tarjeta', args=[obj.pk]) + '?cara=front'
+        url_reverso = reverse('pdf_tarjeta', args=[obj.pk]) + '?cara=back'
+        return format_html(
+            '<a href="{}" target="_blank" style="background:#0e6b5c; color:#fff; padding:5px 10px; border-radius:5px; text-decoration:none; margin-right:5px;">PDF Front</a>'
+            '<a href="{}" target="_blank" style="background:#c2410c; color:#fff; padding:5px 10px; border-radius:5px; text-decoration:none;">PDF Back</a>',
+            url_frente, url_reverso
+        )
+    botones_imprimir.short_description = 'Print Card'
+    botones_imprimir.allow_tags = True
 
