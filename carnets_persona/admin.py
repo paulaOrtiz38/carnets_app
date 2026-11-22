@@ -6,7 +6,7 @@ from django.urls import reverse
 @admin.register(CarnetPersona)
 class CarnetPersonaAdmin(admin.ModelAdmin):
     # Configuración de listado
-    list_display = ['card_number','phone' ,'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'btn_pdf']
+    list_display = ['card_number','phone' ,'person_name', 'foto_preview','company','plantilla','status', 'get_issue_date', 'btn_pdf','btn_pdf_back']
     list_filter = ['company', 'status', 'card_type']
     search_fields = ['card_number', 'person_name','person_last_name', 'id_number', 'employee_num']
     list_per_page = 50
@@ -177,8 +177,16 @@ class CarnetPersonaAdmin(admin.ModelAdmin):
     def btn_pdf(self, obj):
         url = reverse('pdf_tarjeta', args=[obj.id])
         return format_html(
-                '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF</a>',
+                '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF FRONT</a>',
                 url
             )
     btn_pdf.short_description = 'Card PDF'
+
+    def btn_pdf_back(self, obj):
+            url = reverse('pdf_tarjeta', args=[obj.id])
+            return format_html(
+                    '<a class="button" href="{}" target="_blank" style="background:#d63384;color:white;padding:5px 10px;border-radius:4px;text-decoration:none;">PDF BACK</a>',
+                    url
+                )
+    btn_pdf_back.short_description = 'Card back PDF'
 

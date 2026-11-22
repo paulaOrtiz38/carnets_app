@@ -121,7 +121,7 @@ def save_elemento(request):
     elem.border_color = data.get('border_color') or '#000000'
     elem.border_width = data.get('border_width') or 0
     elem.opacity = data.get('opacity') or 1
-    elem.cara = data.get('cara') or ''
+    elem.cara = cara
     elem.save()
 
     return JsonResponse({'status': 'ok', 'id': elem.id,  'tipo': elem.tipo,
@@ -284,10 +284,14 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
         elif elem.tipo == 'imagen' and elem.imagen:
             p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
-        if elem.tipo == 'logo' and persona and persona.company.logo:
-            p.drawImage(persona.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
-        elif elem.tipo == 'logo' and not persona:
-            p.drawImage(plantilla.company.logo.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
+        if elem.tipo == 'logo':
+            logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'logo_default.png')
+            
+            if persona and persona.company.logo:
+                logo_path = persona.company.logo.path
+
+            if os.path.exists(logo_path):
+                p.drawImage(logo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
         elif elem.tipo == 'photo':
             if persona and persona.photo:
@@ -461,8 +465,7 @@ def generar_pdf_plantilla(request, pk):
         'code': '123456789'
     }
 
-    # SOLO AGREGA ESTE FOR
-    
+    # FILTER
     if cara_filtro == 'front':
         elementos = plantilla.elementos.filter(cara__in=['front', '', None])
     else:
@@ -482,14 +485,15 @@ def generar_pdf_plantilla(request, pk):
 def generar_pdf_persona(request, pk):
     from django.core.files.base import ContentFile
     try:
-        #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk=persona_id)
+        cara_filtro = request.GET.get('cara', None)
+
         if request.user.is_superuser or (hasattr(request.user, 'profile') and request.user.profile.rol == 'admin'):
             persona = get_object_or_404(CarnetPersona, pk=pk)
         else:
             persona = get_object_or_404(CarnetPersona, pk=pk, created_by=request.user)
         
         plantilla = persona.plantilla
-    
+
         # Horizontal: 85.6mm ancho x 54mm alto
         # Vertical: 54mm ancho x 85.6mm alto
         if plantilla.orientacion == 'H':
@@ -514,7 +518,15 @@ def generar_pdf_persona(request, pk):
             'code': persona.barcode_data,
         }
 
-        _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=persona)
+        if cara_filtro == 'front':
+            elementos = plantilla.elementos.filter(cara__in=['front', '', None])
+        else:
+            elementos = plantilla.elementos.filter(cara='back')
+
+        if cara_filtro == 'back' and not elementos.exists():
+            return
+
+        _dibujar_elementos_pdf(p, elementos, datos_empleado, w, h, persona=persona)
 
         p.showPage()
         p.save()

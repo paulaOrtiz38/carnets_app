@@ -29,7 +29,8 @@ document.querySelectorAll('.btn-figura').forEach(btn => {
 
 
 function guardarFiguraEnBD(elem) {
-  return fetch("/api/save-elemento/", {
+  let caraActual = sideCard();
+  return fetch("/templates/api/save-elemento/", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
     body: JSON.stringify({
@@ -47,6 +48,8 @@ function guardarFiguraEnBD(elem) {
       opacity: elem.opacity,
       background_color:elem.background_color,
       fill_color:elem.fill_color,
+      cara: caraActual,
+      color:elem.fill_color,
     })
   })
   .then(r => r.json())
