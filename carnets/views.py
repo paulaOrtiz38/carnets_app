@@ -171,7 +171,7 @@ def actualizar_elemento(request):
 
     # Lista completa de campos que se pueden actualizar
     campos = ['x','y','width','height','font_size','font_family','color',
-              'background_color','font_weight','text_align','texto_fijo','fill_color']
+              'background_color','font_weight','text_align','texto_fijo','fill_color','border_color','border_width','opacity']
     
     for campo in campos:
         if campo in data:
@@ -246,7 +246,7 @@ def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto
 
     return min_font, [texto]
 
-def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
+def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
     """Función auxiliar para dibujar elementos. w=ancho, h=alto del carnet"""
     
     for elem in plantilla:
@@ -256,7 +256,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
         alto = (elem.height / 10) * mm
         
         # Color de fondo
-        if elem.background_color and elem.background_color!= '':
+        if elem.background_color and elem.background_color!= '' and elem.tipo != 'shape':
             p.setFillColor(HexColor(elem.background_color))
             p.rect(x, y, ancho, alto, fill=1, stroke=0)
         
@@ -392,6 +392,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
                 p.drawPath(path, stroke=1 if border_width>0 else 0, fill=1)
             elif elem.figura_tipo == 'estrella':
                 # Estrella de 10 puntos
+                #print(f'figura {elem.figura_tipo} ')
                 import math
                 path = p.beginPath()
                 cx, cy = x + ancho/2, y + alto/2
@@ -412,7 +413,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
             p.restoreState()
         #end nuevo
         else:
-            # Textos con auto-ajuste
+            # Textos con auto-ajuste           
             p.setFillColor(HexColor(elem.color or "#000000"))
 
         # Ajusta tamaño y divide en líneas
@@ -440,6 +441,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, w, h, persona=None):
 def generar_pdf_plantilla(request, pk):
     plantilla = PlantillaCarnet.objects.get(pk=pk)
     cara_filtro = request.GET.get('cara', None)
+    
     #persona = CarnetPersona.objects.select_related('plantilla', 'company').get(pk='5e3a9bcc-ae01-44d6-b72f-2f7118199c8e')
     # Horizontal: 85.6mm ancho x 54mm alto
     # Vertical: 54mm ancho x 85.6mm alto
@@ -473,8 +475,8 @@ def generar_pdf_plantilla(request, pk):
 
     if cara_filtro == 'back' and not elementos.exists():
          return
-
-    _dibujar_elementos_pdf(p, elementos, datos_empleado, w, h, persona=None)
+    
+    _dibujar_elementos_pdf(p, elementos, datos_empleado,  h, persona=None)
 
     p.showPage()
     p.save()
@@ -528,7 +530,7 @@ def generar_pdf_persona(request, pk):
         if cara_filtro == 'back' and not elementos.exists():
             return
 
-        _dibujar_elementos_pdf(p, elementos, datos_empleado, w, h, persona=persona)
+        _dibujar_elementos_pdf(p, elementos, datos_empleado,  h, persona=persona)
 
         p.showPage()
         p.save()

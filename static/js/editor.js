@@ -1,7 +1,7 @@
 // Agregar figura al canvas
 
 document.querySelectorAll('.btn-figura').forEach(btn => {
-  console.info('add shape')
+  //console.info('add shape')
   let template_id = templateId();
   btn.addEventListener('click', function() {
     const tipoFigura = this.dataset.figura;
@@ -14,7 +14,7 @@ document.querySelectorAll('.btn-figura').forEach(btn => {
       y: 50,
       width: 120,
       height: 120,
-      background_color: '#dee9ee',
+      background_color: '#a3a3a3',
       border_color: '#000000',
       fill_color: '#a3a3a3',
       border_width: 0,
@@ -138,6 +138,13 @@ document.getElementById('figura-fill-color').addEventListener('input', function(
   guardarFiguraEnBD(window.elementoSeleccionado);
 });
 
+document.getElementById('figura-border-color').addEventListener('input', function(e) {
+  if (!window.elementoSeleccionado) return;
+  window.elementoSeleccionado.border_color = e.target.value;
+  actualizarFigureElementoVisual(window.elementoSeleccionado);
+  guardarFiguraEnBD(window.elementoSeleccionado);
+});
+
 document.getElementById('figura-opacity').addEventListener('input', function(e) {
   if (!window.elementoSeleccionado) return;
   const op = e.target.value / 100;
@@ -156,6 +163,7 @@ document.getElementById('figura-border-width').addEventListener('input', functio
 });
 
 function actualizarFigureElementoVisual(elem) {
+  console.info("*****",elem);
   const div = document.querySelector(`.elemento-draggable[data-id="${elem.id}"]`);
   if (!div) return;
   div.style.backgroundColor = elem.fill_color;
