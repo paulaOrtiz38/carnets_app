@@ -36,9 +36,10 @@ def lista_templates(request):
     if es_admin(request.user):
         return redirect('/admin/carnets/plantillacarnet/')
    
-    print('entra a lista HTML:') # probar
+    print('entra a lista HTML lista_templates :') # probar
     plantillas = PlantillaCarnet.objects.filter(owner=request.user).order_by('-created_at')
-    return render(request, 'carnets/lista.html', {'plantillas': plantillas})
+    return render(request, 'carnets/lista.html', {'plantillas': plantillas,'plantilla': None,})
+
 
 @login_required
 def crear_template(request):
@@ -78,6 +79,26 @@ def editar_template(request, pk):
         'plantilla': plantilla,
         'canvas_w': dims['w'],
         'canvas_h': dims['h']
+    })
+
+def edit_data_template(request, pk):
+    print(f"EDIT DATA TEMPLATE")
+    plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
+
+    if request.method == 'POST':
+        # En POST también lleva instance, si no te crea una nueva en vez de editar
+        form = PlantillaForm(request.POST, request.FILES, instance=plantilla)
+        if form.is_valid():
+            form.save()
+            return redirect('editor_canvas', pk=plantilla.id)
+            # O a tu lista: return redirect('lista_plantillas')
+    else:
+        # En GET es donde carga la info actual
+        form = PlantillaForm(instance=plantilla)
+
+    return render(request, 'carnets/editar.html', {
+        'form': form,
+        'plantilla': plantilla,  # <-- ESTO ES CLAVE, tu HTML usa {{ plantilla.nombre }}
     })
 
 @require_POST
@@ -183,10 +204,15 @@ def actualizar_elemento(request):
 @require_POST
 def eliminar_elemento(request):
     data = json.loads(request.body)
-    ElementoPlantilla.objects.filter(id=data['id']).delete()
+    PlantillaCarnet.objects.filter(id=data['id']).delete()
     return JsonResponse({'status': 'ok'})
 
 
+@require_POST
+def eliminar_template(request):
+    data = json.loads(request.body)
+    ElementoPlantilla.objects.filter(id=data['id']).delete()
+    return JsonResponse({'status': 'ok'})
 ## PDF
 
 from reportlab.pdfgen import canvas

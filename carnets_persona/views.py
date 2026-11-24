@@ -10,6 +10,7 @@ def es_admin(user):
 
 @login_required
 def lista_tarjetas(request):
+    print('entra a lista lista_tarjetas:') # probar
     if es_admin(request.user):
         return redirect('/admin/carnets_persona/carnetpersona/')
     

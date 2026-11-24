@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Editor: {{ plantilla.nombre }}</title>
+
 <style>
 :root{
   --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68; --line:#d5dcda;
@@ -95,13 +96,18 @@ header.toolbar select{
   display:block; text-align:center; margin-top:12px; background:#d63384; color:white;
   padding:10px; text-decoration:none; border-radius:6px; font-weight:600;
 }
+.btn-ghostv{
+    background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; color:var(--ink); display:inline-block;
+}
 </style>
 </head>
 <body>
 
 <header class="toolbar">
+    <a href="{% url 'lista_templates' %}" class="btn-ghostv">← Volver</a>
   <h2>Editor: {{ plantilla.nombre }}</h2>
   <span class="info-canvas">{{ canvas_w }} x {{ canvas_h }} px | 10px = 1mm</span>
+  
   <span class="sp"></span>
   
   <form method="post" action="{% url 'cambiar_orientacion' plantilla.id %}">

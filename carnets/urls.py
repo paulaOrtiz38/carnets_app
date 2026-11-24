@@ -14,6 +14,9 @@ urlpatterns = [
     path('<uuid:persona_id>/pdf/', views.generar_pdf_persona, name='generar_pdf_persona'),
     #prueba
     path('<int:pk>/editor/', views.editar_template, name='editor_canvas'),
+    
+    path('<int:pk>/eliminar-template/', views.eliminar_template, name='eliminar_template'),
+    path('<int:pk>/edit-data-template', views.edit_data_template, name='edit_data_template'),
 
     
     path('crear/', views.crear_template, name='crear_template'),
