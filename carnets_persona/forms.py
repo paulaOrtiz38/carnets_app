@@ -2,6 +2,7 @@
 from django import forms
 from .models import CarnetPersona
 from companies.models import Company
+from carnets.models import PlantillaCarnet
 
 class CarnetPersonaForm(forms.ModelForm):
     class Meta:
@@ -14,8 +15,13 @@ class CarnetPersonaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         if user and hasattr(user, 'profile') and getattr(user.profile, 'rol', '') != 'admin':
+            # 1. COMPAÑÍA
             if getattr(user.profile, 'company', None):
                 self.fields['company'].queryset = Company.objects.filter(id=user.profile.company.id)
                 self.fields['company'].initial = user.profile.company
+
+                # 2. PLANTILLAS - SOLO LAS DE SU COMPAÑÍA - ESTO ES LO NUEVO
                 if 'plantilla' in self.fields:
-                    self.fields['plantilla'].queryset = self.fields['plantilla'].queryset.filter(company=user.profile.company)
+                    self.fields['plantilla'].queryset = PlantillaCarnet.objects.filter(
+                        company=user.profile.company
+                    )
