@@ -163,51 +163,48 @@
 
             <!-- REEMPLAZA TU BLOQUE ACTUAL POR ESTE -->
             <div class="mini-preview" style="position:relative;">
-                <a href="{% url 'editor_canvas' p.id %}" style="text-decoration:none; color:inherit; display:block; width:100%;">
+               <a href="{% url 'editor_canvas' p.id %}" style="text-decoration:none; color:inherit; display:flex; width:100%; height:100%; align-items:center; justify-content:center;">
                     <div class="mini-card" style="
-                            {% if p.imagen_fondo %}
-                                background-image: url('{{ p.imagen_fondo.url }}');
-                                background-size: cover;
-                                background-position: center;
-                            {% else %}
-                                background: #fff;
-                            {% endif %}
-                        ">
-                        <!-- Si NO tiene background, muestra el top de ejemplo -->
-                        {% if not p.imagen_fondo %}
-                        <div class="top">{{ p.company.name|default:p.nombre }}</div>
-                        
-                        <div class="info">
-                            <span class="rl">None background</span>
-                        </div>
-                        <div class="bar"></div>
+                        {% if p.imagen_fondo %}
+                            background-image: url('{{ p.imagen_fondo.url }}');
+                            background-size: cover;
+                            background-position: center;
+                        {% else %}
+                            background: #fff;
                         {% endif %}
-
-                        <!-- Si SÍ tiene elementos, muéstralos en miniatura -->
-                        {% for elem in p.elementos.all %}
+                        margin:auto;
+                    ">
+                    {% if not p.imagen_fondo %}
+                    <div class="top">{{ p.company.name|default:p.nombre }}</div>
+                    <div class="photo"></div>
+                    <div class="info">
+                        <div class="nm">Nombre Apellido</div>
+                        <span class="rl">Cargo</span>
+                        <div class="ex">ID: 1234<br>{{ p.nombre }}</div>
+                    </div>
+                    <div class="bar"></div>
+                    {% endif %}
+                    <!-- ELEMENTOS EN MINIATURA - CENTRADOS CON % -->
+                    {% for elem in p.elementos.all %}
                             {% if elem.cara == 'front' or not elem.cara %}
-                            <div style="
-                                position:absolute;
-                                left: {{ elem.x|floatformat:0 }}px;
-                                top: {{ elem.y|floatformat:0 }}px;
-                                width: {{ elem.width|floatformat:0 }}px;
-                                height: {{ elem.height|floatformat:0 }}px;
-                                transform: scale(0.21);
-                                transform-origin: top left;
-                                background: {{ elem.background_color|default:'transparent' }};
-                                color: {{ elem.color|default:'#000' }};
-                                font-size: {{ elem.font_size|default:14 }}px;
-                                overflow:hidden;
-                                {% if elem.tipo == 'shape' %}
-                                    {% if elem.figura_tipo == 'circulo' %}border-radius:50%;{% endif %}
-                                {% endif %}
-                            ">
-                              
-                            </div>
+                                <div style="
+                                    position:absolute;
+                                    left: {{ elem.x|floatformat:0 }}px;
+                                    top: {{ elem.y|floatformat:0 }}px;
+                                    width: {{ elem.width|floatformat:0 }}px;
+                                    height: {{ elem.height|floatformat:0 }}px;
+                                    transform: scale(0.30);
+                                    transform-origin: 0 0;
+                                    background: {{ elem.background_color|default:'transparent' }};
+                                    color: {{ elem.color|default:'#000' }};
+                                    overflow:hidden;
+                                    pointer-events:none;
+                                ">
+                                </div>
                             {% endif %}
                         {% endfor %}
 
-                        <!-- Contador siempre visible -->
+                        <span class="count">{{ p.elementos.count }} elementos</span>
                     </div>
                 </a>
             </div>

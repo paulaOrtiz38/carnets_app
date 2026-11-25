@@ -1,26 +1,21 @@
+# C:\carnets_app\carnets_persona\forms.py - REEMPLAZA TODO EL ARCHIVO
 from django import forms
 from .models import CarnetPersona
-from carnets.models import PlantillaCarnet
+from companies.models import Company
 
 class CarnetPersonaForm(forms.ModelForm):
     class Meta:
         model = CarnetPersona
-        # NO incluyas created_by ni owner
-        fields = ['plantilla', 'company', 'person_name', 'person_last_name', 'person_title', 'phone', 'department', 'employee_num', 'id_number', 'photo']
+        fields = ['plantilla', 'company', 'person_name', 'person_last_name', 'person_title', 'phone', 'department', 'employee_num', 'id_number', 'id_type', 'photo', 'signature', 'card_number', 'status']
 
-        def __init__(self, *args, **kwargs):
-            # AQUÍ ESTABA EL ERROR - faltaba sacar 'user' antes de llamar a super()
-            user = kwargs.pop('user', None)
-            super().__init__(*args, **kwargs)
+    # ESTO TIENE QUE TENER 4 ESPACIOS AL INICIO - SI LO PONES SIN ESPACIOS, NO SIRVE
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
 
-            if user and not user.is_superuser and hasattr(user, 'profile'):
-                rol = user.profile.rol
-                empresa_asignada = user.profile.company
-
-                if rol == 'editor' and empresa_asignada:
-                    self.fields['company'].queryset = self.fields['company'].queryset.filter(id=empresa_asignada.id)
-                    self.fields['company'].initial = empresa_asignada
-                    self.fields['plantilla'].queryset = PlantillaCarnet.objects.filter(owner=user)
-                elif rol == 'editor':
-                    self.fields['company'].queryset = self.fields['company'].queryset.none()
-                    self.fields['plantilla'].queryset = PlantillaCarnet.objects.filter(owner=user)
+        if user and hasattr(user, 'profile') and getattr(user.profile, 'rol', '') != 'admin':
+            if getattr(user.profile, 'company', None):
+                self.fields['company'].queryset = Company.objects.filter(id=user.profile.company.id)
+                self.fields['company'].initial = user.profile.company
+                if 'plantilla' in self.fields:
+                    self.fields['plantilla'].queryset = self.fields['plantilla'].queryset.filter(company=user.profile.company)

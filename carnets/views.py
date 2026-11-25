@@ -58,7 +58,9 @@ def crear_template(request):
             plantilla.save()
             return redirect('lista_templates')
     else:
-        form = PlantillaForm(user=request.user)
+        #form = PlantillaForm(user=request.user)
+        
+        form = PlantillaForm(request.POST or None, request.FILES or None, user=request.user)
     return render(request, 'carnets/crear.html', {'form': form})
 
 #fin add
@@ -82,7 +84,7 @@ def editar_template(request, pk):
     })
 
 def edit_data_template(request, pk):
-    print(f"EDIT DATA TEMPLATE")
+    #print(f"EDIT DATA TEMPLATE")
     plantilla = get_object_or_404(PlantillaCarnet, pk=pk)
 
     if request.method == 'POST':

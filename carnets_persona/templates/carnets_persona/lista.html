@@ -3,78 +3,225 @@
 <html>
 <head>
   <title>Mis Tarjetas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
-    body { font-family: Arial; padding: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-    th { background: #2a5de9; color: #fff; }
-    .btn { padding: 8px 14px; background: #2a5de9; color: #fff; text-decoration: none; border-radius: 4px; display: inline-block; }
-    .btn-edit { background: #f39c12; }
-    .btn-ver { background: #27ae60; }
-    .btn-pdf { background: #98d169; }
-    .filtro { background: #f5f5f5; padding: 15px; border-radius: 6px; display: flex; gap: 10px; align-items: center; }
-    .top { display: flex; justify-content: space-between; align-items: center; }
+    :root{
+        --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68;
+        --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff;
+        --danger:#dc3545; --blue:#0d6efd; --orange:#c2410c;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+
+    /* HEADER - mismo que lista_plantillas y editor */
+    header{
+        padding:14px 20px; background:var(--panel); border-bottom:1px solid var(--line);
+        display:flex; gap:12px; align-items:center; flex-wrap:wrap; position:sticky; top:0; z-index:10;
+    }
+    header h1{font-size:18px; margin:0; font-weight:700}
+    header span{color:var(--mute); font-size:13px}
+    header .sp{flex:1}
+    .btn-pri{
+        background:var(--accent); color:var(--onaccent); border-color:var(--accent);
+        font-weight:600; padding:8px 16px; border-radius:6px; text-decoration:none; display:inline-block; font:inherit; cursor:pointer;
+    }
+    .btn-ghost{
+        background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; color:var(--ink); display:inline-block;
+    }
+    .btn-ver{background:#27ae60; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
+    .btn-edit{background:#f39c12; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
+    .btn-pdf{background:#789e59; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
+    .btn-logout{color:var(--mute); text-decoration:none; font-size:13px}
+
+    /* LAYOUT */
+    main{max-width:1200px; margin:0 auto; padding:16px 20px}
+    .toolbar-list{
+        display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px;
+    }
+    .toolbar-list h2{font-size:15px; margin:0; font-weight:700}
+    .toolbar-list .meta{color:var(--mute); font-size:13px}
+    .search-box{flex:1; min-width:200px; max-width:400px}
+    .search-box input{
+        width:100%; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font:inherit;
+    }
+
+    /* FILTRO ADMIN - mismo estilo que tu .filtro */
+    .filtro{
+        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 16px;
+        display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;
+    }
+    .filtro label{font-weight:600; font-size:13px; color:var(--mute)}
+    .filtro select{
+        padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); font:inherit;
+    }
+    .filtro a{color:var(--accent); font-size:13px; text-decoration:none; font-weight:600}
+
+    /* TABLA - estilo Badgeroom */
+    .table-wrap{
+        background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden;
+    }
+    table{width:100%; border-collapse:collapse; margin:0}
+    th, td{padding:12px 14px; text-align:left; border-bottom:1px solid var(--line)}
+    th{background:#f8f9fa; color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.4px; font-weight:700}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:#fcfcfc}
+    .avatar{
+        width:36px; height:36px; border-radius:50%; background:#eef6f4; display:flex; align-items:center; justify-content:center;
+        font-weight:700; color:var(--accent); font-size:14px; flex:none;
+    }
+    .person{display:flex; gap:10px; align-items:center}
+    .person b{display:block; line-height:1.2}
+    .person small{color:var(--mute); font-size:12px}
+    .badge{
+        display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600;
+        background:#eef6f4; color:var(--accent); border:1px solid var(--line); white-space:nowrap;
+    }
+    .badge.gray{background:#f3f5f4; color:var(--mute)}
+    .actions{display:flex; gap:6px; flex-wrap:wrap}
+
+    /* CARDS EN MÓVIL */
+    .grid-cards{display:none}
+    @media(max-width:820px){
+        .table-wrap{display:none}
+        .grid-cards{display:grid; grid-template-columns:1fr; gap:12px}
+        .card-t{
+            background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px;
+        }
+        .card-t .person{margin-bottom:10px}
+        .card-t .meta{font-size:13px; color:var(--mute); margin:4px 0}
+        .card-t .actions{margin-top:10px}
+    }
+    .empty{
+        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:40px 20px; text-align:center; color:var(--mute);
+    }
+    .empty h3{color:var(--ink); margin:0 0 8px}
   </style>
 </head>
 <body>
 
-<div class="top">
-  <h2>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h2>
-  <div>
-    <span>Hola, {{ request.user.username }} ({{ request.user.profile.rol }})</span> |
-    <a href="{% url 'logout' %}">Salir</a>
-  </div>
-</div>
+<header>
+    <h1>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h1>
+    <span>Editor</span>
+    <span class="sp"></span>
+    <span>Hola, {{ request.user.username }} ({{ request.user.profile.rol }})</span>
+    <a href="{% url 'logout' %}" class="btn-logout">Salir</a>
+    <a href="{% url 'lista_templates' %}" class="btn-ghost">Ver Plantillas</a>
+    <a href="{% url 'crear_tarjeta' %}" class="btn-pri">+ Crear Tarjeta</a>
+</header>
 
-<a href="{% url 'crear_tarjeta' %}" class="btn">+ Crear Tarjeta</a>
-<a href="{% url 'lista_templates' %}" class="btn" style="background:#555;">Ver Plantillas</a>
+<main>
+    <div class="toolbar-list">
+        <div>
+            <h2>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h2>
+            <span class="meta">{{ tarjetas|length }} tarjeta(s)</span>
+        </div>
+        <span class="sp" style="flex:1"></span>
+        <div class="search-box">
+            <input type="text" id="buscarTarjeta" placeholder="Buscar por nombre, empresa, plantilla...">
+        </div>
+    </div>
 
-{% if es_admin %}
-<!-- SOLO EL ADMIN VE EL FILTRO -->
-<div class="filtro" style="margin-top:15px;">
-  <form method="get" style="display:flex; gap:10px; align-items:center;">
-    <label><b>Filtrar por usuario:</b></label>
-    <select name="usuario" onchange="this.form.submit()">
-      <option value="">-- Todos los usuarios --</option>
-      {% for u in usuarios %}
-      <option value="{{ u.id }}" {% if filtro_usuario == u.id|stringformat:"s" %}selected{% endif %}>
-        {{ u.username }} ({{ u.carnets_creados.count }})
-      </option>
-      {% endfor %}
-    </select>
-    {% if filtro_usuario %}
-    <a href="{% url 'lista_tarjetas' %}">Limpiar filtro</a>
+    {% if es_admin %}
+    <!-- SOLO EL ADMIN VE EL FILTRO - MISMO NOMBRE -->
+    <div class="filtro">
+        <form method="get" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label>Filtrar por usuario:</label>
+            <select name="usuario" onchange="this.form.submit()">
+                <option value="">-- Todos los usuarios --</option>
+                {% for u in usuarios %}
+                <option value="{{ u.id }}" {% if filtro_usuario == u.id|stringformat:"s" %}selected{% endif %}>
+                    {{ u.username }} ({{ u.carnets_creados.count }})
+                </option>
+                {% endfor %}
+            </select>
+            {% if filtro_usuario %}
+            <a href="{% url 'lista_tarjetas' %}">Limpiar filtro</a>
+            {% endif %}
+        </form>
+    </div>
     {% endif %}
-  </form>
-</div>
-{% endif %}
 
-<table>
-  <tr>
-    <th>Nombre</th>
-    <th>Empresa</th>
-    <th>Plantilla</th>
-    <th>N° Empleado</th>
-    {% if es_admin %}<th>Creado por</th>{% endif %}
-    <th>Acciones</th>
-  </tr>
-  {% for t in tarjetas %}
-  <tr>
-    <td>{{ t.person_name }} {{ t.person_last_name }}</td>
-    <td>{{ t.company.name }}</td>
-    <td>{{ t.plantilla.nombre }}</td>
-    <td>{{ t.employee_num }}</td>
-    {% if es_admin %}<td>{{ t.created_by.username }}</td>{% endif %}
-    <td>
-      <a href="{% url 'ver_tarjeta' t.id %}" class="btn btn-ver">View</a>
-      <a href="{% url 'editar_tarjeta' t.id %}" class="btn btn-edit">Edit</a>
-      <a href="{% url 'pdf_tarjeta' t.id %}" class="btn btn-pdf">PDF</a>
-    </td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="6" style="text-align:center;">No hay tarjetas todavía. Crea la primera.</td></tr>
-  {% endfor %}
-</table>
+    {% if tarjetas %}
+    <!-- TABLA EN PC -->
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Nombre</th>
+                <th>Empresa</th>
+                <th>Plantilla</th>
+                <th>N° Empleado</th>
+                {% if es_admin %}<th>Creado por</th>{% endif %}
+                <th>Acciones</th>
+            </tr>
+            {% for t in tarjetas %}
+            <tr data-search="{{ t.person_name|lower }} {{ t.person_last_name|lower }} {{ t.company.name|lower }} {{ t.plantilla.nombre|lower }} {{ t.employee_num }}">
+                <td>
+                    <div class="person">
+                        <div class="avatar">{{ t.person_name|first|upper }}</div>
+                        <div><b>{{ t.person_name }} {{ t.person_last_name }}</b><small>{{ t.plantilla.nombre }}</small></div>
+                    </div>
+                </td>
+                <td><span class="badge">{{ t.company.name }}</span></td>
+                <td>{{ t.plantilla.nombre }}</td>
+                <td>{{ t.employee_num }}</td>
+                {% if es_admin %}<td>{{ t.created_by.username }}</td>{% endif %}
+                <td>
+                    <div class="actions">
+                        <a href="{% url 'ver_tarjeta' t.id %}" class="btn-ver">View</a>
+                        <a href="{% url 'editar_tarjeta' t.id %}" class="btn-edit">Edit</a>
+                        <!-- BOTONES FRENTE / REVERSO - usan tu mismo pdf_tarjeta con ?cara= -->
+                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" class="btn-ghost" style="font-size:13px; padding:7px 10px;">Front</a>
+                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" class="btn-ghost" style="font-size:13px; padding:7px 10px;">Back</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- CARDS EN MÓVIL - MISMO LOOP, MISMOS URLS -->
+    <div class="grid-cards">
+        {% for t in tarjetas %}
+        <div class="card-t" data-search="{{ t.person_name|lower }} {{ t.person_last_name|lower }} {{ t.company.name|lower }} {{ t.plantilla.nombre|lower }}">
+            <div class="person">
+                <div class="avatar">{{ t.person_name|first|upper }}</div>
+                <div><b>{{ t.person_name }} {{ t.person_last_name }}</b><small>{{ t.company.name }} • {{ t.plantilla.nombre }}</small></div>
+            </div>
+            <div class="meta">N° Empleado: <b>{{ t.employee_num }}</b></div>
+            {% if es_admin %}<div class="meta">Creado por: {{ t.created_by.username }}</div>{% endif %}
+            <div class="actions">
+                <a href="{% url 'ver_tarjeta' t.id %}" class="btn-ver">View</a>
+                <a href="{% url 'editar_tarjeta' t.id %}" class="btn-edit">Edit</a>
+                <a href="{% url 'pdf_tarjeta' t.id %}" class="btn-pdf">PDF</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty">
+        <h3>No hay tarjetas todavía. Crea la primera.</h3>
+        <p>Usa una plantilla para generar un carnet con foto, QR y barcode.</p>
+        <br>
+        <a href="{% url 'crear_tarjeta' %}" class="btn-pri">+ Crear Tarjeta</a>
+        <a href="{% url 'lista_templates' %}" class="btn-ghost">Ver Plantillas</a>
+    </div>
+    {% endif %}
+</main>
+
+<script>
+    // BUSCADOR - solo JS, no toca tu view
+    const inputBuscar = document.getElementById('buscarTarjeta');
+    if(inputBuscar){
+        inputBuscar.addEventListener('input', () => {
+            const texto = inputBuscar.value.toLowerCase().trim();
+            document.querySelectorAll('tr[data-search], .card-t[data-search]').forEach(el => {
+                const coincide = !texto || el.dataset.search.includes(texto);
+                el.style.display = coincide ? '' : 'none';
+            });
+        });
+    }
+</script>
 
 </body>
 </html>

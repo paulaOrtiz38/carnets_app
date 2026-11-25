@@ -8,6 +8,7 @@ from .forms import CarnetPersonaForm
 def es_admin(user):
     return user.is_superuser or (hasattr(user, 'profile') and user.profile.rol == 'admin')
 
+
 @login_required
 def lista_tarjetas(request):
     print('entra a lista lista_tarjetas:') # probar
@@ -24,8 +25,13 @@ def lista_tarjetas(request):
 
 @login_required
 def crear_tarjeta(request):
+
+    if es_admin(request.user):
+        return redirect('/admin/carnets_persona/carnetpersona/add/')
+    
     if request.method == 'POST':
         form = CarnetPersonaForm(request.POST, request.FILES, user=request.user)
+
         if form.is_valid():
             tarjeta = form.save(commit=False)
             # Dueño automático, no lo ve en el form
@@ -38,7 +44,8 @@ def crear_tarjeta(request):
             tarjeta.save()
             return redirect('lista_tarjetas')
     else:
-        form = CarnetPersonaForm()
+        #form = CarnetPersonaForm()
+        form = CarnetPersonaForm(user=request.user)
     return render(request, 'carnets_persona/crear.html', {'form': form})
 
 @login_required
@@ -76,6 +83,8 @@ def ver_tarjeta(request, pk):
         tarjeta = get_object_or_404(CarnetPersona, pk=pk)
     else:
         tarjeta = get_object_or_404(CarnetPersona, pk=pk, created_by=request.user)
+
+        print(f"TARJETA DATA {tarjeta}")
     return render(request, 'carnets_persona/detalle.html', {'tarjeta': tarjeta})
 
 def generar_pdf_tarjeta(request, pk):
