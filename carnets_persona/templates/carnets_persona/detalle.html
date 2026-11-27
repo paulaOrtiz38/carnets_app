@@ -1,8 +1,93 @@
+{% load static %}
 <!DOCTYPE html>
-<html><body style="font-family:Arial; padding:20px;">
-  <h2>{{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</h2>
-  <p><b>Empresa:</b> {{ tarjeta.company.name }}</p>
-  <p><b>Cargo:</b> {{ tarjeta.person_title }}</p>
-  {% if tarjeta.photo %}<img src="{{ tarjeta.photo.url }}" style="width:150px;">{% endif %}
-  <br><br><a href="{% url 'lista_tarjetas' %}">Volver</a>
-</body></html>
+<html>
+<head>
+  <title>Carnet - {{ t.person_name }} {{ t.person_last_name }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root{
+        --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68;
+        --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+
+    header{
+        padding:14px 20px; background:var(--panel); border-bottom:1px solid var(--line);
+        display:flex; gap:12px; align-items:center; flex-wrap:wrap; position:sticky; top:0; z-index:10;
+    }
+    header h1{font-size:18px; margin:0; font-weight:700}
+    header span{color:var(--mute); font-size:13px}
+    header .sp{flex:1}
+    .btn-pri{
+        background:var(--accent); color:var(--onaccent); border-color:var(--accent);
+        font-weight:600; padding:8px 16px; border-radius:6px; text-decoration:none; display:inline-block; font:inherit; cursor:pointer;
+    }
+    .btn-ghost{
+        background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; color:var(--ink); display:inline-block;
+    }
+
+    main{max-width:1100px; margin:0 auto; padding:16px 20px}
+    .toolbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px}
+    .toolbar h2{font-size:15px; margin:0}
+    .toolbar .meta{color:var(--mute); font-size:13px}
+
+    /* DATOS - TUS MISMOS CAMPOS */
+    .datos{
+        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; margin-top:16px;
+        display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px;
+    }
+    .datos div{font-size:14px}
+    .datos small{display:block; color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.3px; font-weight:600}
+    .datos b{font-size:15px}
+
+    @media print{
+        @page{size: letter; margin:.5in}
+        header, .toolbar, .no-print{display:none !important}
+        body{background:#fff}
+        main{max-width:none; padding:0}
+    }
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  </style>
+</head>
+<body>
+
+<header>
+    <h1>Carnet - {{ t.person_name }} {{ t.person_last_name }}</h1>
+    <span>{{ t.company.name }} • {{ t.plantilla.nombre }}</span>
+    <span class="sp"></span>
+    <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Volver</a>
+    <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Edit</a>
+</header>
+
+<main>
+    <div class="toolbar">
+        <div>
+            <h2>Data View Employeed</h2>
+            <span class="meta">CR80 85.6 x 54 mm • Frente y Reverso</span>
+        </div>
+        <span class="sp" style="flex:1"></span>
+        <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" target="_blank" class="btn-ghost">PDF Frente</a>
+        <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" target="_blank" class="btn-ghost">PDF Reverso</a>
+    </div>
+
+    <!-- DATOS - TUS MISMOS CAMPOS -->
+    <div class="datos">
+        <div><small>Nombre</small><b>{{ t.person_name }} {{ t.person_last_name }}</b></div>
+        <div><small>Empresa</small><b>{{ t.company.name }}</b></div>
+        <div><small>Plantilla</small><b>{{ t.plantilla.nombre }}</b></div>
+        <div><small>N° Empleado</small><b>{{ t.employee_num }}</b></div>
+        <div><small>ID</small><b>{{ t.id_number }}</b></div>
+        <div><small>Teléfono</small><b>{{ t.phone }}</b></div>
+        <div><small>Departamento</small><b>{{ t.department }}</b></div>
+        <div><small>Cargo</small><b>{{ t.person_title }}</b></div>
+        {% if es_admin %}<div><small>Creado por</small><b>{{ t.created_by.username }}</b></div>{% endif %}
+    </div>
+
+    <div class="no-print" style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Editar Tarjeta</a>
+    </div>
+</main>
+
+</body>
+</html>

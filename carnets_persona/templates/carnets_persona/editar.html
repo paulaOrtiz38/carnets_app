@@ -1,10 +1,255 @@
+{% load static %}
 <!DOCTYPE html>
-<html><body style="font-family:Arial; padding:20px;">
-  <h2>Editar Tarjeta - {{ tarjeta.person_name }}</h2>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Actualizar</button>
-    <a href="{% url 'lista_tarjetas' %}">Volver</a>
-  </form>
-</body></html>
+<html>
+<head>
+    <title>Editar Tarjeta - {{ tarjeta.person_name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style>
+        :root{
+            --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68;
+            --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff;
+            --danger:#dc3545;
+        }
+        *{box-sizing:border-box}
+        body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+
+        /* HEADER - mismo que crear y lista */
+        header{
+            padding:14px 20px; background:var(--panel); border-bottom:1px solid var(--line);
+            display:flex; gap:12px; align-items:center; flex-wrap:wrap; position:sticky; top:0; z-index:10;
+        }
+        header h1{font-size:18px; margin:0; font-weight:700}
+        header span{color:var(--mute); font-size:13px}
+        header .sp{flex:1}
+        .btn-ghost{
+            background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; color:var(--ink); display:inline-block;
+        }
+
+        /* LAYOUT */
+        main{max-width:1000px; margin:0 auto; padding:16px 20px; display:grid; grid-template-columns:1fr 360px; gap:16px; align-items:start}
+        @media(max-width:900px){ main{grid-template-columns:1fr} }
+
+        .card{
+            background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:20px;
+        }
+        .card h2{font-size:15px; margin:0 0 4px}
+        .card p.meta{color:var(--mute); font-size:13px; margin:0 0 16px}
+
+        /* ESTILO PARA TU {{ form.as_p }} - NO CAMBIA NOMBRES */
+        form p{margin:0 0 14px}
+        form p label{
+            display:block; font-weight:600; font-size:13px; color:var(--mute); margin-bottom:4px;
+            text-transform:uppercase; letter-spacing:.3px;
+        }
+        form p input, form p select, form p textarea{
+            width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px;
+            background:var(--bg); font:inherit; color:var(--ink); box-sizing:border-box;
+        }
+        form p input[type=file]{background:var(--panel); padding:8px}
+        form p input[type=checkbox]{width:auto; accent-color:var(--accent)}
+        form p input:focus, form p select:focus, form p textarea:focus{
+            outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);
+        }
+        form p .helptext{display:block; font-size:12px; color:var(--mute); margin-top:4px}
+        form ul.errorlist{
+            list-style:none; margin:4px 0 0; padding:0; color:var(--danger); font-size:13px;
+        }
+        /* Muestra el link de la foto actual que pone Django */
+        form p a{color:var(--accent); font-size:13px}
+
+        /* BOTON ACTUALIZAR - MISMO TEXTO */
+        button[type=submit]{
+            width:100%; padding:11px; margin-top:8px; background:var(--accent); color:var(--onaccent);
+            border:1px solid var(--accent); border-radius:6px; font:inherit; font-weight:600; cursor:pointer;
+        }
+        button[type=submit]:hover{opacity:.9}
+
+        /* PREVIEW - COMO QUEDARÁ AL IMPRIMIR */
+        .preview{
+            background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; position:sticky; top:70px;
+        }
+        .preview h3{font-size:14px; margin:0 0 4px}
+        .preview .hint{font-size:12px; color:var(--mute); margin:0 0 12px}
+        .tabs-preview{display:flex; gap:6px; margin-bottom:12px}
+        .tabs-preview button{
+            flex:1; padding:7px; border:1px solid var(--line); background:var(--panel); border-radius:6px; cursor:pointer; font:inherit;
+        }
+        .tabs-preview button.active{background:var(--accent); color:var(--onaccent); border-color:var(--accent); font-weight:600}
+        .mini-wrap{
+            border:1px solid var(--line); border-radius:6px; background:#fff; overflow:hidden;
+            width:100%; aspect-ratio: 856 / 540; position:relative;
+        }
+        .mini-card{
+            width:100%; height:100%; position:relative; overflow:hidden; background:#fff;
+        }
+        .mini-card .top{height:32%; background:var(--accent); color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; padding:0 12px}
+        .mini-card .photo{position:absolute; left:10px; top:42%; width:70px; height:86px; background:#eef1f0; border:1px solid #d5dcda; object-fit:cover}
+        .mini-card .info{position:absolute; left:92px; top:44%; right:10px}
+        .mini-card .info .nm{font-size:15px; font-weight:700; line-height:1.1; overflow-wrap:anywhere}
+        .mini-card .info .rl{display:inline-block; background:#c2410c; color:#fff; font-size:9px; padding:2px 7px; border-radius:99px; margin-top:4px}
+        .mini-card .info .ex{font-size:10px; color:#46544f; margin-top:5px; line-height:1.3}
+        .mini-card .bar{position:absolute; left:0; right:0; bottom:0; height:10px; background:#c2410c}
+        .mini-card .qr-mini{position:absolute; right:10px; bottom:16px; width:50px; height:50px; background:#4b5d8d; color:#fff; display:flex; align-items:center; justify-content:center; font-size:9px}
+        .preview .datos-preview{margin-top:12px; font-size:13px; line-height:1.5}
+        .preview .datos-preview small{color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.3px; font-weight:600; display:block}
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Editar Tarjeta - {{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</h1>
+    <span>{{ tarjeta.company.name }} • {{ tarjeta.plantilla.nombre }}</span>
+    <span class="sp"></span>
+    <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Volver</a>
+</header>
+
+<main>
+    <div class="card">
+        <h2>Datos de la persona</h2>
+        <p class="meta">Actualiza los datos y luego se regenera el carnet con tu plantilla.</p>
+
+        <!-- TU MISMO FORM, NO CAMBIÉ NOMBRES -->
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Actualizar</button>
+        </form>
+
+        <p style="text-align:center; margin:12px 0 0;">
+            <a href="{% url 'lista_tarjetas' %}" style="color:var(--mute); font-size:13px;">Volver</a>
+        </p>
+    </div>
+
+    <aside class="preview">
+        <h3>Vista previa - como quedará al imprimir</h3>
+        <p class="hint">Se actualiza mientras escribes. CR80 85.6 x 54 mm.</p>
+
+        <div class="tabs-preview">
+            <button type="button" class="active" onclick="document.querySelectorAll('.tabs-preview button').forEach(b=>b.classList.remove('active')); this.classList.add('active'); document.getElementById('previewFront').style.display='block'; document.getElementById('previewBack').style.display='none';">Frente</button>
+            <button type="button" onclick="document.querySelectorAll('.tabs-preview button').forEach(b=>b.classList.remove('active')); this.classList.add('active'); document.getElementById('previewFront').style.display='none'; document.getElementById('previewBack').style.display='block';">Reverso</button>
+        </div>
+
+        <div class="mini-wrap">
+            <!-- FRENTE - CON VALORES ACTUALES DE LA TARJETA -->
+            <div class="mini-card" id="previewFront">
+                <div class="top" id="previewCompany">{{ tarjeta.company.name|default:'Tu Empresa' }}</div>
+                {% if tarjeta.photo %}
+                    <img id="previewPhoto" class="photo" src="{{ tarjeta.photo.url }}">
+                    <div class="photo" id="previewPhotoPlaceholder" style="display:none;">Photo</div>
+                {% else %}
+                    <img id="previewPhoto" class="photo" style="display:none;">
+                    <div class="photo" id="previewPhotoPlaceholder" style="display:flex; align-items:center; justify-content:center; font-size:10px;">Photo</div>
+                {% endif %}
+                <div class="info">
+                    <div class="nm" id="previewNombre">{{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</div>
+                    <span class="rl" id="previewCargo">{{ tarjeta.person_title|default:'Cargo' }}</span>
+                    <div class="ex" id="previewEx">ID: {{ tarjeta.employee_num|default:'1234' }}<br>{{ tarjeta.department|default:'Departamento' }}</div>
+                </div>
+                <div class="qr-mini">QR</div>
+                <div class="bar"></div>
+            </div>
+            <!-- REVERSO -->
+            <div class="mini-card" id="previewBack" style="display:none; background:#fff;">
+                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; color:var(--mute); font-size:12px;">
+                    <b style="color:var(--ink); font-size:13px;">Propiedad de <span id="previewBackCompany">{{ tarjeta.company.name|default:'Tu Empresa' }}</span></b>
+                    <span style="margin-top:8px;">Si lo encuentras, por favor devolver a:</span>
+                    <span>{{ tarjeta.company.name }}</span>
+                    <span style="margin-top:12px; font-size:10px;">ID: <span id="previewBackId">{{ tarjeta.employee_num|default:'1234' }}</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="datos-preview">
+            <small>Plantilla seleccionada</small>
+            <span id="previewPlantilla">{{ tarjeta.plantilla.nombre|default:'— Selecciona una plantilla —' }}</span>
+        </div>
+
+        <div class="datos-preview">
+            <small>Foto actual</small>
+            {% if tarjeta.photo %}
+                <span>Ya tienes foto cargada. Si subes otra, la reemplaza.</span>
+            {% else %}
+                <span>Sin foto. Sube una para verla en la vista previa.</span>
+            {% endif %}
+        </div>
+    </aside>
+</main>
+
+<script>
+    function bindPreview(inputName, elId, fallback){
+        const input = document.querySelector(`[name="${inputName}"]`);
+        const el = document.getElementById(elId);
+        if(input && el){
+            const update = () => { el.textContent = input.value || fallback; };
+            input.addEventListener('input', update);
+            input.addEventListener('change', update);
+        }
+    }
+    const nombreInput = document.querySelector('input[name="person_name"]');
+    const apellidoInput = document.querySelector('input[name="person_last_name"]');
+    const previewNombre = document.getElementById('previewNombre');
+    function updateNombre(){
+        const n = nombreInput ? nombreInput.value : '';
+        const a = apellidoInput ? apellidoInput.value : '';
+        const full = (n + ' ' + a).trim();
+        if(previewNombre) previewNombre.textContent = full || 'Nombre Apellido';
+    }
+    if(nombreInput) nombreInput.addEventListener('input', updateNombre);
+    if(apellidoInput) apellidoInput.addEventListener('input', updateNombre);
+
+    bindPreview('person_title', 'previewCargo', 'Cargo');
+
+    const empresaSelect = document.querySelector('select[name="company"]');
+    const previewCompany = document.getElementById('previewCompany');
+    const previewBackCompany = document.getElementById('previewBackCompany');
+    if(empresaSelect){
+        empresaSelect.addEventListener('change', () => {
+            const opt = empresaSelect.options[empresaSelect.selectedIndex];
+            const txt = opt ? opt.text : 'Tu Empresa';
+            if(previewCompany) previewCompany.textContent = txt;
+            if(previewBackCompany) previewBackCompany.textContent = txt;
+        });
+    }
+    const plantillaSelect = document.querySelector('select[name="plantilla"]');
+    const previewPlantilla = document.getElementById('previewPlantilla');
+    if(plantillaSelect && previewPlantilla){
+        plantillaSelect.addEventListener('change', () => {
+            const opt = plantillaSelect.options[plantillaSelect.selectedIndex];
+            previewPlantilla.textContent = opt ? opt.text : '—';
+        });
+    }
+    const empInput = document.querySelector('input[name="employee_num"]');
+    const previewEx = document.getElementById('previewEx');
+    const previewBackId = document.getElementById('previewBackId');
+    function updateIds(){
+        const emp = empInput ? empInput.value : '1234';
+        const deptInput = document.querySelector('input[name="department"]');
+        const dept = deptInput ? deptInput.value : 'Departamento';
+        if(previewEx) previewEx.innerHTML = 'ID: ' + (emp || '1234') + '<br>' + (dept || 'Departamento');
+        if(previewBackId) previewBackId.textContent = emp || '1234';
+    }
+    if(empInput) empInput.addEventListener('input', updateIds);
+    const deptInput2 = document.querySelector('input[name="department"]');
+    if(deptInput2) deptInput2.addEventListener('input', updateIds);
+
+    const photoInput = document.querySelector('input[name="photo"]');
+    const previewPhoto = document.getElementById('previewPhoto');
+    const previewPhotoPlaceholder = document.getElementById('previewPhotoPlaceholder');
+    if(photoInput && previewPhoto){
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file){
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    previewPhoto.src = ev.target.result;
+                    previewPhoto.style.display = 'block';
+                    if(previewPhotoPlaceholder) previewPhotoPlaceholder.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
