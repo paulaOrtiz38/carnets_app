@@ -121,56 +121,75 @@
     </div>
 
     <aside class="preview">
-        <h3>Vista previa - como quedará al imprimir</h3>
-        <p class="hint">Se actualiza mientras escribes. CR80 85.6 x 54 mm.</p>
+        <h3>Card Data</h3>
+        <p class="hint">CR80 85.6 x 54 mm.</p>
 
-        <div class="tabs-preview">
-            <button type="button" class="active" onclick="document.querySelectorAll('.tabs-preview button').forEach(b=>b.classList.remove('active')); this.classList.add('active'); document.getElementById('previewFront').style.display='block'; document.getElementById('previewBack').style.display='none';">Frente</button>
-            <button type="button" onclick="document.querySelectorAll('.tabs-preview button').forEach(b=>b.classList.remove('active')); this.classList.add('active'); document.getElementById('previewFront').style.display='none'; document.getElementById('previewBack').style.display='block';">Reverso</button>
-        </div>
-
-        <div class="mini-wrap">
-            <!-- FRENTE - CON VALORES ACTUALES DE LA TARJETA -->
-            <div class="mini-card" id="previewFront">
-                <div class="top" id="previewCompany">{{ tarjeta.company.name|default:'Tu Empresa' }}</div>
-                {% if tarjeta.photo %}
-                    <img id="previewPhoto" class="photo" src="{{ tarjeta.photo.url }}">
-                    <div class="photo" id="previewPhotoPlaceholder" style="display:none;">Photo</div>
-                {% else %}
-                    <img id="previewPhoto" class="photo" style="display:none;">
-                    <div class="photo" id="previewPhotoPlaceholder" style="display:flex; align-items:center; justify-content:center; font-size:10px;">Photo</div>
-                {% endif %}
-                <div class="info">
-                    <div class="nm" id="previewNombre">{{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</div>
-                    <span class="rl" id="previewCargo">{{ tarjeta.person_title|default:'Cargo' }}</span>
-                    <div class="ex" id="previewEx">ID: {{ tarjeta.employee_num|default:'1234' }}<br>{{ tarjeta.department|default:'Departamento' }}</div>
-                </div>
-                <div class="qr-mini">QR</div>
-                <div class="bar"></div>
-            </div>
-            <!-- REVERSO -->
-            <div class="mini-card" id="previewBack" style="display:none; background:#fff;">
-                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; color:var(--mute); font-size:12px;">
-                    <b style="color:var(--ink); font-size:13px;">Propiedad de <span id="previewBackCompany">{{ tarjeta.company.name|default:'Tu Empresa' }}</span></b>
-                    <span style="margin-top:8px;">Si lo encuentras, por favor devolver a:</span>
-                    <span>{{ tarjeta.company.name }}</span>
-                    <span style="margin-top:12px; font-size:10px;">ID: <span id="previewBackId">{{ tarjeta.employee_num|default:'1234' }}</span></span>
-                </div>
-            </div>
+       
+        <div class="datos-preview">
+            <small>Current Template </small>
+            <span id="previewPlantilla">{{ tarjeta.plantilla.nombre|default:'— choose a template —' }}</span>
         </div>
 
         <div class="datos-preview">
-            <small>Plantilla seleccionada</small>
-            <span id="previewPlantilla">{{ tarjeta.plantilla.nombre|default:'— Selecciona una plantilla —' }}</span>
-        </div>
+            <small>Card Images - {{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</small>
 
-        <div class="datos-preview">
-            <small>Foto actual</small>
-            {% if tarjeta.photo %}
-                <span>Ya tienes foto cargada. Si subes otra, la reemplaza.</span>
-            {% else %}
-                <span>Sin foto. Sube una para verla en la vista previa.</span>
-            {% endif %}
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+
+                <!-- 1. FOTO -->
+                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                    <small style="font-size:11px;">Photo</small>
+                    {% if tarjeta.photo %}
+                        <img src="{{ tarjeta.photo.url }}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; margin-top:4px; display:block;">
+                        <span style="font-size:11px; color:var(--mute);">Ya tienes foto cargada.<br>Si subes otra, la reemplaza.</span>
+                    {% else %}
+                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">Sin foto</div>
+                        <span style="font-size:11px; color:var(--mute);">Sube una foto para verla.</span>
+                    {% endif %}
+                </div>
+
+                <!-- 2. FIRMA -->
+                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                    <small style="font-size:11px;">Firma</small>
+                    {% if tarjeta.signature %}
+                        <img src="{{ tarjeta.signature.url }}" style="width:100%; height:90px; object-fit:contain; border-radius:4px; margin-top:4px; display:block; background:#fff;">
+                        <span style="font-size:11px; color:var(--mute);">Ya tienes firma cargada.<br>Si subes otra, la reemplaza.</span>
+                    {% else %}
+                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">Sin firma</div>
+                        <span style="font-size:11px; color:var(--mute);">Sube una firma para verla.</span>
+                    {% endif %}
+                </div>
+
+                <!-- 3. QR - SE GENERA CON TU EMPLOYEE_NUM -->
+                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                    <small style="font-size:11px;">QR</small>
+                    {% if tarjeta.qr_code %}
+                        <img src="{{ tarjeta.qr_code.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
+                    {% elif tarjeta.qr_image %}
+                        <img src="{{ tarjeta.qr_image.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
+                    {% else %}
+                        <!-- Si tu QR no se guarda, se genera en vivo con el employee_num -->
+                        <img id="previewQRImg" src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ tarjeta.employee_num|default:tarjeta.id }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
+                    {% endif %}
+                    <span style="font-size:11px; color:var(--mute);">QR de {{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                </div>
+
+                <!-- 4. BARCODE - SE GENERA CON TU EMPLOYEE_NUM -->
+                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                    <small style="font-size:11px;">Barcode</small>
+                    {% if tarjeta.barcode %}
+                        <img src="{{ tarjeta.barcode.url }}" style="width:100%; height:90px; object-fit:contain; margin-top:4px; display:block;">
+                    {% elif tarjeta.barcode_image %}
+                        <img src="{{ tarjeta.barcode_image.url }}" style="width:100%; height:90px; object-fit:contain; margin-top:4px; display:block;">
+                    {% else %}
+                        <!-- Si tu barcode no se guarda, se muestra como barras con el employee_num -->
+                        <div style="width:100%; height:90px; margin-top:4px; background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); border-radius:4px; display:flex; align-items:flex-end; justify-content:center;">
+                            <span style="background:#fff; font-size:10px; padding:1px 6px; font-weight:700;">{{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                        </div>
+                    {% endif %}
+                    <span style="font-size:11px; color:var(--mute);">Barcode de {{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                </div>
+
+            </div>
         </div>
     </aside>
 </main>

@@ -75,6 +75,7 @@ def editar_tarjeta(request, pk):
             form.fields['company'].queryset = form.fields['company'].queryset.filter(id=request.user.profile.company.id)
             form.fields['plantilla'].queryset = form.fields['plantilla'].queryset.filter(owner=request.user)
 
+    print(f"DATOS TARJETA EDITAR {tarjeta}")
     return render(request, 'carnets_persona/editar.html', {'form': form, 'tarjeta': tarjeta})
 
 @login_required
