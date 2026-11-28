@@ -304,11 +304,14 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
         
             # Texto a mostrar
         texto = ""
+        print(f'*****DATOS EMPLEADO CON EL TIPO********* {elem.tipo}')
         if elem.tipo in datos_empleado:
+            print(f'*****DATOS EMPLEADO CON EL TIPO*********')
             texto = datos_empleado[elem.tipo]
-        elif elem.tipo == 'texto_field':
-            texto = elem.texto_fijo or ""
-
+            
+        elif elem.tipo == 'text_field':
+            print(f'datos field, {elem.texto_fijo}')
+            texto = elem.texto_fijo or "XYZZZZ"
         elif elem.tipo == 'imagen' and elem.imagen:
             p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 

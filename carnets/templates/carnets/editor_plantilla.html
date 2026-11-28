@@ -245,7 +245,7 @@ header.toolbar select{
             <option value="normal">Normal</option>
             <option value="bold">Bold</option>
         </select>
-        <label>Alineación:</label>
+        <label>Align:</label>
         <select id="prop-align">
             <option value="left">Left</option>
             <option value="center">Center</option>
@@ -443,9 +443,9 @@ header.toolbar select{
 
             const op = document.getElementById('prop-opacity').value / 100;
             const borderColor=  document.getElementById('prop-border-color').value;
-            const fillColor=  document.getElementById('prop-fill-color').value;
-           
+            const fillColor=  document.getElementById('prop-fill-color').value;           
             const div = document.querySelector(`.elemento-draggable[data-id="${elementoSeleccionado.dataset.id}"]`);
+
             if (div) div.style.background = bg;
             elementoSeleccionado.dataset.fillColor = fillColor;
             elementoSeleccionado.dataset.borderColor = borderColor;
@@ -454,16 +454,17 @@ header.toolbar select{
             document.getElementById('prop-opacity-val').textContent = document.getElementById('prop-opacity').value;
            
             const elemento = {
-                                id: elementoSeleccionado.dataset.id,
-                                border_color: elementoSeleccionado.dataset.borderColor,
-                                fill_color: elementoSeleccionado.dataset.fillColor,
-                                border_width: elementoSeleccionado.dataset.borderWidth,
-                                opacity: elementoSeleccionado.dataset.opacity,
+                            id: elementoSeleccionado.dataset.id,
+                            border_color: elementoSeleccionado.dataset.borderColor,
+                            fill_color: elementoSeleccionado.dataset.fillColor,
+                            border_width: elementoSeleccionado.dataset.borderWidth,
+                            opacity: elementoSeleccionado.dataset.opacity,
                             };
             actualizarFigureElementoVisual(elemento);
         } else {
            elementoSeleccionado.style.backgroundColor = bg === '' ? 'transparent' : bg;
         }
+        
         elementoSeleccionado.dataset.bg = bg;
         const fontfamily = document.getElementById('prop-fontfamily').value;
         elementoSeleccionado.dataset.fontfamily = fontfamily;
@@ -480,13 +481,18 @@ header.toolbar select{
     }
 
     function seleccionarElemento(el) {
+
+        if (['logo','signature','photo','barcode','qr','code'].includes(el.dataset.tipo)) {
+            console.info('no aplicar propiedades de texto')
+            return;
+        }
+
         const esFigura = el.dataset.tipo === 'shape';
 
         document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
         el.classList.add('selected');
         elementoSeleccionado = el;
         
-
         if(esFigura){
             document.getElementById('prop-border-color').value = el.dataset.borderColor;
             document.getElementById('prop-fill-color').value = el.dataset.fillColor;
@@ -499,6 +505,13 @@ header.toolbar select{
         }else{
             document.getElementById('controlfiguras').style.display = 'none';
             document.getElementById('controlgeneral').style.display = 'block';
+        }
+
+        
+        if(el.dataset.tipo !== 'text_field'){
+            document.getElementById('prop-texto').setAttribute('readonly','');    
+        }else{
+            document.getElementById('prop-texto').removeAttribute('readonly'); ;    
         }
 
         document.getElementById('propiedades').classList.add('visible');
