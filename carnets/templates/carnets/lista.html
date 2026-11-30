@@ -161,53 +161,12 @@
                 {% endif %}
             </div>
 
-            <!-- REEMPLAZA TU BLOQUE ACTUAL POR ESTE -->
-            <div class="mini-preview" style="position:relative;">
+            <!-- BLOQUE ACTUAL POR ESTE -->
+            <!-- <div class="mini-preview2" style="position:relative;">
                <a href="{% url 'editor_canvas' p.id %}" style="text-decoration:none; color:inherit; display:flex; width:100%; height:100%; align-items:center; justify-content:center;">
-                    <div class="mini-card" style="
-                        {% if p.imagen_fondo %}
-                            background-image: url('{{ p.imagen_fondo.url }}');
-                            background-size: cover;
-                            background-position: center;
-                        {% else %}
-                            background: #fff;
-                        {% endif %}
-                        margin:auto;
-                    ">
-                    {% if not p.imagen_fondo %}
-                    <div class="top">{{ p.company.name|default:p.nombre }}</div>
-                    <div class="photo"></div>
-                    <div class="info">
-                        <div class="nm">Nombre Apellido</div>
-                        <span class="rl">Cargo</span>
-                        <div class="ex">ID: 1234<br>{{ p.nombre }}</div>
-                    </div>
-                    <div class="bar"></div>
-                    {% endif %}
-                    <!-- ELEMENTOS EN MINIATURA - CENTRADOS CON % -->
-                    {% for elem in p.elementos.all %}
-                            {% if elem.cara == 'front' or not elem.cara %}
-                                <div style="
-                                    position:absolute;
-                                    left: {{ elem.x|floatformat:0 }}px;
-                                    top: {{ elem.y|floatformat:0 }}px;
-                                    width: {{ elem.width|floatformat:0 }}px;
-                                    height: {{ elem.height|floatformat:0 }}px;
-                                    transform: scale(0.30);
-                                    transform-origin: 0 0;
-                                    background: {{ elem.background_color|default:'transparent' }};
-                                    color: {{ elem.color|default:'#000' }};
-                                    overflow:hidden;
-                                    pointer-events:none;
-                                ">
-                                </div>
-                            {% endif %}
-                        {% endfor %}
-
-                        <span class="count">{{ p.elementos.count }} elementos</span>
-                    </div>
+                  💳 Card edition
                 </a>
-            </div>
+            </div> -->
 
             <div class="card-meta">
                 <span>🏢 {{ p.company.name }}</span>
@@ -218,10 +177,11 @@
             <!-- BOTÓN EDITAR DISEÑO - DEBAJO DE LA MINIATURA -->
              <div class="card-actions">
                 <!-- TUS MISMOS URLS -->
-                <a href="{% url 'edit_data_template' p.id %}" class="btn-pri" style="text-decoration:none;">✏️ Editar</a>
-                <a href="{% url 'editor_canvas' p.id %}?cara=front" class="btn-ghost">Frente</a>
-                <a href="{% url 'editor_canvas' p.id %}?cara=back" class="btn-ghost">Reverso</a>
-                <a href="{% url 'generar_template_pdf' p.id %}" target="_blank" class="btn-ghost" style="background:#789e59; color:white; border-color:#789e59;">View PDF</a>
+                <a href="{% url 'edit_data_template' p.id %}" class="btn-pri" style="text-decoration:none;">✏️ Edit Data</a>
+                <a href="{% url 'editor_canvas' p.id %}"  class="btn-ghost" style="background:#789e59; color:white; border-color:#789e59;">💳 Edit Data</a>
+               <!--  <a href="{% url 'editor_canvas' p.id %}?cara=front" class="btn-ghost">Front</a>
+                <a href="{% url 'editor_canvas' p.id %}?cara=back" class="btn-ghost">Back</a>
+                <a href="{% url 'generar_template_pdf' p.id %}" target="_blank" class="btn-ghost" style="background:#789e59; color:white; border-color:#789e59;">View PDF</a> -->
             </div>
         </article>
         {% endfor %}
