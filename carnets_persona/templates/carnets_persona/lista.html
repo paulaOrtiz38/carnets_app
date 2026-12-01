@@ -146,12 +146,13 @@
     <div class="table-wrap">
         <table>
             <tr>
-                <th>Nombre</th>
-                <th>Empresa</th>
-                <th>Plantilla</th>
-                <th>N° Empleado</th>
+                <th>Name</th>
+                <th>Photo</th>
+                <th>Company</th>
+                <th>Template</th>
+                <th>N° Employee</th>
                 {% if es_admin %}<th>Creado por</th>{% endif %}
-                <th>Acciones</th>
+                <th></th>
             </tr>
             {% for t in tarjetas %}
             <tr data-search="{{ t.person_name|lower }} {{ t.person_last_name|lower }} {{ t.company.name|lower }} {{ t.plantilla.nombre|lower }} {{ t.employee_num }}">
@@ -161,6 +162,7 @@
                         <div><b>{{ t.person_name }} {{ t.person_last_name }}</b><small>{{ t.plantilla.nombre }}</small></div>
                     </div>
                 </td>
+                <td></td>
                 <td><span class="badge">{{ t.company.name }}</span></td>
                 <td>{{ t.plantilla.nombre }} 
                     <br>
