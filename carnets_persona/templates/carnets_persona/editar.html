@@ -140,10 +140,10 @@
                     <small style="font-size:11px;">Photo</small>
                     {% if tarjeta.photo %}
                         <img src="{{ tarjeta.photo.url }}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; margin-top:4px; display:block;">
-                        <span style="font-size:11px; color:var(--mute);">Ya tienes foto cargada.<br>Si subes otra, la reemplaza.</span>
+                       <!--  <span style="font-size:11px; color:var(--mute);">You already have a photo uploaded.<br>If you upload another one, it replaces it.</span> -->
                     {% else %}
-                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">Sin foto</div>
-                        <span style="font-size:11px; color:var(--mute);">Sube una foto para verla.</span>
+                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No photo</div>
+                        <span style="font-size:11px; color:var(--mute);">Upload a photo</span>
                     {% endif %}
                 </div>
 
@@ -152,43 +152,34 @@
                     <small style="font-size:11px;">Firma</small>
                     {% if tarjeta.signature %}
                         <img src="{{ tarjeta.signature.url }}" style="width:100%; height:90px; object-fit:contain; border-radius:4px; margin-top:4px; display:block; background:#fff;">
-                        <span style="font-size:11px; color:var(--mute);">Ya tienes firma cargada.<br>Si subes otra, la reemplaza.</span>
+                       <!--  <span style="font-size:11px; color:var(--mute);">You already have a signature uploaded.<br>If you upload another one, it replaces it.</span> -->
                     {% else %}
-                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">Sin firma</div>
-                        <span style="font-size:11px; color:var(--mute);">Sube una firma para verla.</span>
+                        <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No signature</div>
+                        <span style="font-size:11px; color:var(--mute);">Upload the signature</span>
                     {% endif %}
                 </div>
 
-                <!-- 3. QR - SE GENERA CON TU EMPLOYEE_NUM -->
-                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                 <!-- 3. QR - SE GENERA CON TU EMPLOYEE_NUM -->
+               <!--  <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
                     <small style="font-size:11px;">QR</small>
                     {% if tarjeta.qr_code %}
-                        <img src="{{ tarjeta.qr_code.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
-                    {% elif tarjeta.qr_image %}
-                        <img src="{{ tarjeta.qr_image.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
+                        <img src="{{ tarjeta.qr_code.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">                   
                     {% else %}
-                        <!-- Si tu QR no se guarda, se genera en vivo con el employee_num -->
                         <img id="previewQRImg" src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ tarjeta.employee_num|default:tarjeta.id }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
                     {% endif %}
-                    <span style="font-size:11px; color:var(--mute);">QR de {{ tarjeta.employee_num|default:tarjeta.id }}</span>
-                </div>
+                    <span style="font-size:11px; color:var(--mute);">QR of {{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                </div> -->
 
                 <!-- 4. BARCODE - SE GENERA CON TU EMPLOYEE_NUM -->
-                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+               <!--  <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
                     <small style="font-size:11px;">Barcode</small>
-                    {% if tarjeta.barcode %}
-                        <img src="{{ tarjeta.barcode.url }}" style="width:100%; height:90px; object-fit:contain; margin-top:4px; display:block;">
-                    {% elif tarjeta.barcode_image %}
-                        <img src="{{ tarjeta.barcode_image.url }}" style="width:100%; height:90px; object-fit:contain; margin-top:4px; display:block;">
-                    {% else %}
-                        <!-- Si tu barcode no se guarda, se muestra como barras con el employee_num -->
+                    {% if tarjeta.barcode_data %}
                         <div style="width:100%; height:90px; margin-top:4px; background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); border-radius:4px; display:flex; align-items:flex-end; justify-content:center;">
                             <span style="background:#fff; font-size:10px; padding:1px 6px; font-weight:700;">{{ tarjeta.employee_num|default:tarjeta.id }}</span>
                         </div>
                     {% endif %}
                     <span style="font-size:11px; color:var(--mute);">Barcode de {{ tarjeta.employee_num|default:tarjeta.id }}</span>
-                </div>
-
+                </div> -->
             </div>
         </div>
     </aside>

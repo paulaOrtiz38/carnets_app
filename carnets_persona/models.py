@@ -151,7 +151,7 @@ class CarnetPersona(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.barcode_data:
-            self.barcode_data = self.card_number or str(self.id)[:12]
+            self.barcode_data = self.employee_num or str(self.id)[:12]
   
         #arregalr el generar el qr
 

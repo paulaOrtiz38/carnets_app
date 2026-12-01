@@ -481,16 +481,14 @@ header.toolbar select{
     }
 
     function seleccionarElemento(el) {
+        document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
+        el.classList.add('selected');
 
         if (['logo','signature','photo','barcode','qr','code'].includes(el.dataset.tipo)) {
             console.info('no aplicar propiedades de texto')
             return;
         }
-
         const esFigura = el.dataset.tipo === 'shape';
-
-        document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
-        el.classList.add('selected');
         elementoSeleccionado = el;
         
         if(esFigura){

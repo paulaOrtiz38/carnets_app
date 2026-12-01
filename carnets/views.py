@@ -14,6 +14,8 @@ from .forms import PlantillaForm
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 
+from django.db.models import Q
+
 from django.contrib.auth.decorators import login_required
 
 def es_admin(user):
@@ -206,15 +208,18 @@ def actualizar_elemento(request):
 @require_POST
 def eliminar_elemento(request):
     data = json.loads(request.body)
-    PlantillaCarnet.objects.filter(id=data['id']).delete()
+    #PlantillaCarnet.objects.filter(id=data['id']).delete()
+    ElementoPlantilla.objects.filter(id=data['id']).delete()
+    print(f" ELIMINAR ELEMENTO {data['id']}")
     return JsonResponse({'status': 'ok'})
 
 
 @require_POST
 def eliminar_template(request):
     data = json.loads(request.body)
-    ElementoPlantilla.objects.filter(id=data['id']).delete()
+    PlantillaCarnet.objects.filter(id=data['id']).delete()
     return JsonResponse({'status': 'ok'})
+
 ## PDF
 
 from reportlab.pdfgen import canvas
@@ -304,13 +309,12 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
         
             # Texto a mostrar
         texto = ""
-        print(f'*****DATOS EMPLEADO CON EL TIPO********* {elem.tipo}')
-        if elem.tipo in datos_empleado:
-            print(f'*****DATOS EMPLEADO CON EL TIPO*********')
+       
+        if elem.tipo in datos_empleado:            
             texto = datos_empleado[elem.tipo]
             
         elif elem.tipo == 'text_field':
-            print(f'datos field, {elem.texto_fijo}')
+            #print(f'datos field, {elem.texto_fijo}')
             texto = elem.texto_fijo or "XYZZZZ"
         elif elem.tipo == 'imagen' and elem.imagen:
             p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
@@ -342,11 +346,11 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
                 p.drawCentredString(x + ancho/2, y + alto/2, "NO PHOTO")      
 
         elif elem.tipo == 'signature':
-            if persona and persona.signature and persona.photo.name:
-                # Si la persona tiene foto, úsala
+            if persona and persona.signature:
+                # Si la persona tiene firma
                 signature_path = persona.signature.path
             else:
-                # Si no tiene foto, usa la imagen por defecto
+                # Si no tiene firma, usa la imagen por defecto
                 signature_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'signature_default.png')
 
             if os.path.exists(signature_path):
@@ -554,30 +558,24 @@ def generar_pdf_persona(request, pk):
         }
 
         if cara_filtro == 'front':
-            elementos = plantilla.elementos.filter(cara__in=['front', '', None])
+            elementos = plantilla.elementos.filter(
+                Q(cara='front') | Q(cara='frente') | Q(cara='F') | Q(cara='') | Q(cara__isnull=True)
+            )
         else:
-            elementos = plantilla.elementos.filter(cara='back')
+            elementos = plantilla.elementos.filter(
+                Q(cara='back') | Q(cara='reverso') | Q(cara='R') | Q(cara='trasero')
+            )
 
-        if cara_filtro == 'back' and not elementos.exists():
-            return
-
+        if not elementos.exists():
+            print(f"⚠️ Plantilla {plantilla.nombre} no tiene elementos en {cara_filtro}")
+    
         _dibujar_elementos_pdf(p, elementos, datos_empleado,  h, persona=persona)
 
         p.showPage()
         p.save()
         buffer.seek(0)
 
-        # Guardar el PDF
-        """ if persona.pdf_file:
-            try:
-                os.remove(persona.pdf_file.path)
-            except:
-                pass
-        
-        persona.pdf_file.save(f'carnet_{persona.employee_num}.pdf', ContentFile(buffer.getvalue())) """
-        
-        return FileResponse(buffer, filename=f'carnet_{persona.id_number}.pdf')
-    
+        return FileResponse(buffer, filename=f'carnet_{persona.id_number}.pdf') 
     except Exception as e:
         # Esto te mostrará el error real en el navegador
         import traceback

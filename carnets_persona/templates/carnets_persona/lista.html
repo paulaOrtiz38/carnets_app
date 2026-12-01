@@ -162,7 +162,14 @@
                     </div>
                 </td>
                 <td><span class="badge">{{ t.company.name }}</span></td>
-                <td>{{ t.plantilla.nombre }}</td>
+                <td>{{ t.plantilla.nombre }} 
+                    <br>
+                    {% if t.plantilla.orientacion == 'H' %}
+                        <small>Horizontal 85.6 x 54</small>
+                    {% else %}
+                        <small>Vertical 54 x 85.6</small>
+                    {% endif %}
+                </td>
                 <td>{{ t.employee_num }}</td>
                 {% if es_admin %}<td>{{ t.created_by.username }}</td>{% endif %}
                 <td>
@@ -170,8 +177,8 @@
                         <a href="{% url 'ver_tarjeta' t.id %}" class="btn-ver">View</a>
                         <a href="{% url 'editar_tarjeta' t.id %}" class="btn-edit">Edit</a>
                         <!-- BOTONES FRENTE / REVERSO - usan tu mismo pdf_tarjeta con ?cara= -->
-                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" class="btn-ghost" style="font-size:13px; padding:7px 10px;">Front</a>
-                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" class="btn-ghost" style="font-size:13px; padding:7px 10px;">Back</a>
+                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" class="btn-ghost" target="_blank" style="font-size:13px; padding:7px 10px;">Front</a>
+                        <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" class="btn-ghost" target="_blank" style="font-size:13px; padding:7px 10px;">Back</a>
                     </div>
                 </td>
             </tr>
