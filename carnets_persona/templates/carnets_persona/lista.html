@@ -4,30 +4,9 @@
 <head>
   <title>My people</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="stylesheet" href="{% static 'css/carnets.css' %}"> 
   <style>
-    :root{
-        --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68;
-        --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff;
-        --danger:#dc3545; --blue:#0d6efd; --orange:#c2410c;
-    }
-    *{box-sizing:border-box}
-    body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
-
-    /* HEADER - mismo que lista_plantillas y editor */
-    header{
-        padding:14px 20px; background:var(--panel); border-bottom:1px solid var(--line);
-        display:flex; gap:12px; align-items:center; flex-wrap:wrap; position:sticky; top:0; z-index:10;
-    }
-    header h1{font-size:18px; margin:0; font-weight:700}
-    header span{color:var(--mute); font-size:13px}
-    header .sp{flex:1}
-    .btn-pri{
-        background:var(--accent); color:var(--onaccent); border-color:var(--accent);
-        font-weight:600; padding:8px 16px; border-radius:6px; text-decoration:none; display:inline-block; font:inherit; cursor:pointer;
-    }
-    .btn-ghost{
-        background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; color:var(--ink); display:inline-block;
-    }
+    
     .btn-ver{background:#27ae60; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
     .btn-edit{background:#f39c12; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
     .btn-pdf{background:#789e59; color:#fff; padding:7px 12px; border-radius:6px; text-decoration:none; display:inline-block; font-size:13px; font-weight:600}
@@ -35,27 +14,7 @@
 
     /* LAYOUT */
     main{max-width:1200px; margin:0 auto; padding:16px 20px}
-    .toolbar-list{
-        display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px;
-    }
-    .toolbar-list h2{font-size:15px; margin:0; font-weight:700}
-    .toolbar-list .meta{color:var(--mute); font-size:13px}
-    .search-box{flex:1; min-width:200px; max-width:400px}
-    .search-box input{
-        width:100%; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font:inherit;
-    }
-
-    /* FILTRO ADMIN - mismo estilo que tu .filtro */
-    .filtro{
-        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 16px;
-        display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;
-    }
-    .filtro label{font-weight:600; font-size:13px; color:var(--mute)}
-    .filtro select{
-        padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); font:inherit;
-    }
-    .filtro a{color:var(--accent); font-size:13px; text-decoration:none; font-weight:600}
-
+ 
     /* TABLA - estilo Badgeroom */
     .table-wrap{
         background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden;
@@ -69,43 +28,18 @@
         width:36px; height:36px; border-radius:50%; background:#eef6f4; display:flex; align-items:center; justify-content:center;
         font-weight:700; color:var(--accent); font-size:14px; flex:none;
     }
-    .person{display:flex; gap:10px; align-items:center}
-    .person b{display:block; line-height:1.2}
-    .person small{color:var(--mute); font-size:12px}
-    .badge{
-        display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600;
-        background:#eef6f4; color:var(--accent); border:1px solid var(--line); white-space:nowrap;
-    }
-    .badge.gray{background:#f3f5f4; color:var(--mute)}
-    .actions{display:flex; gap:6px; flex-wrap:wrap}
-
-    /* CARDS EN MÓVIL */
-    .grid-cards{display:none}
-    @media(max-width:820px){
-        .table-wrap{display:none}
-        .grid-cards{display:grid; grid-template-columns:1fr; gap:12px}
-        .card-t{
-            background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px;
-        }
-        .card-t .person{margin-bottom:10px}
-        .card-t .meta{font-size:13px; color:var(--mute); margin:4px 0}
-        .card-t .actions{margin-top:10px}
-    }
-    .empty{
-        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:40px 20px; text-align:center; color:var(--mute);
-    }
-    .empty h3{color:var(--ink); margin:0 0 8px}
+   
   </style>
 </head>
 <body>
 
 <header>
     <h1>{% if es_admin %}Cards{% else %}My Cards{% endif %}</h1>
-    <span class="sp"></span>
-    <span>Hi, {{ request.user.username }} ({{ request.user.profile.rol }})</span>
+    <span class="sp">{{ request.user.username }} ({{ request.user.profile.rol }})</span>
+    <span></span>
    
     <a href="{% url 'lista_templates' %}" class="btn-ghost">Templates</a>
-    <a href="{% url 'crear_tarjeta' %}" class="btn-pri">➕ Add card</a>
+    <a href="{% url 'crear_tarjeta' %}" class="btn-pri">➕ Add person</a>
      <!-- <a href="{% url 'logout' %}" class="btn-logout">Logout</a> -->
     <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
         {% csrf_token %}
