@@ -1,4 +1,5 @@
 from django.urls import path
+from django.contrib.auth import views as auth_views
 from . import views
 #from.views import editar_template, generar_pdf_plantilla
 
@@ -17,8 +18,9 @@ urlpatterns = [
     
     path('<int:pk>/eliminar-template/', views.eliminar_template, name='eliminar_template'),
     path('<int:pk>/edit-data-template', views.edit_data_template, name='edit_data_template'),
-
-    
     path('crear/', views.crear_template, name='crear_template'),
+
+    #path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
+    
     
 ]

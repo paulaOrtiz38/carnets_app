@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Mis Tarjetas</title>
+  <title>My people</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
     :root{
@@ -100,24 +100,30 @@
 <body>
 
 <header>
-    <h1>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h1>
-    <span>Editor</span>
+    <h1>{% if es_admin %}Cards{% else %}My Cards{% endif %}</h1>
     <span class="sp"></span>
-    <span>Hola, {{ request.user.username }} ({{ request.user.profile.rol }})</span>
-    <a href="{% url 'logout' %}" class="btn-logout">Salir</a>
-    <a href="{% url 'lista_templates' %}" class="btn-ghost">Ver Plantillas</a>
-    <a href="{% url 'crear_tarjeta' %}" class="btn-pri">+ Crear Tarjeta</a>
+    <span>Hi, {{ request.user.username }} ({{ request.user.profile.rol }})</span>
+   
+    <a href="{% url 'lista_templates' %}" class="btn-ghost">Templates</a>
+    <a href="{% url 'crear_tarjeta' %}" class="btn-pri">➕ Add card</a>
+     <!-- <a href="{% url 'logout' %}" class="btn-logout">Logout</a> -->
+    <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
+        {% csrf_token %}
+        <button type="submit" style="background:transparent; border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; color:var(--ink);">
+            🚪 Logout
+        </button>
+    </form>
 </header>
 
 <main>
     <div class="toolbar-list">
         <div>
-            <h2>{% if es_admin %}Todas las Tarjetas{% else %}Mis Tarjetas{% endif %}</h2>
-            <span class="meta">{{ tarjetas|length }} tarjeta(s)</span>
+            <h2>{% if es_admin %}Todas las Tarjetas{% else %}My people{% endif %}</h2>
+            <span class="meta">{{ tarjetas|length }} Card(s)</span>
         </div>
         <span class="sp" style="flex:1"></span>
         <div class="search-box">
-            <input type="text" id="buscarTarjeta" placeholder="Buscar por nombre, empresa, plantilla...">
+            <input type="text" id="buscarTarjeta" placeholder="Search by name or template...">
         </div>
     </div>
 
@@ -127,7 +133,7 @@
         <form method="get" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <label>Filtrar por usuario:</label>
             <select name="usuario" onchange="this.form.submit()">
-                <option value="">-- Todos los usuarios --</option>
+                <option value="">-- All users --</option>
                 {% for u in usuarios %}
                 <option value="{{ u.id }}" {% if filtro_usuario == u.id|stringformat:"s" %}selected{% endif %}>
                     {{ u.username }} ({{ u.carnets_creados.count }})
@@ -159,10 +165,16 @@
                 <td>
                     <div class="person">
                         <div class="avatar">{{ t.person_name|first|upper }}</div>
-                        <div><b>{{ t.person_name }} {{ t.person_last_name }}</b><small>{{ t.plantilla.nombre }}</small></div>
+                        <div><b>{{ t.person_name }} {{ t.person_last_name }}</b></div>
                     </div>
                 </td>
-                <td></td>
+                <td>
+                    {% if t.photo %}
+                        <img src="{{ t.photo.url }}" style="width:65px; height:65px; object-fit:cover; border-radius:4px; margin-top:4px; display:block;">
+                    {% else %}
+                        <div style="width:70px; height:70px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No photo</div>                      
+                    {% endif %}
+                </td>
                 <td><span class="badge">{{ t.company.name }}</span></td>
                 <td>{{ t.plantilla.nombre }} 
                     <br>

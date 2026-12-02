@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Carnet - {{ t.person_name }} {{ t.person_last_name }}</title>
+  <title>Card - {{ t.person_name }} {{ t.person_last_name }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
     :root{
@@ -52,42 +52,62 @@
 </head>
 <body>
 
-<header>
-    <h1>Carnet - {{ t.person_name }} {{ t.person_last_name }}</h1>
-    <span>{{ t.company.name }} • {{ t.plantilla.nombre }}</span>
-    <span class="sp"></span>
-    <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Volver</a>
-    <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Edit</a>
-</header>
+    <header>
+        <h1>Card - {{ t.person_name }} {{ t.person_last_name }}</h1>
+        <span>{{ t.company.name }} • {{ t.plantilla.nombre }}</span>
+        <span class="sp"></span>
+        <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Back</a>
+        <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Edit</a>
+    </header>
 
-<main>
-    <div class="toolbar">
-        <div>
-            <h2>Data View Employeed</h2>
-            <span class="meta">CR80 85.6 x 54 mm • Frente y Reverso</span>
+    <main>
+        <div class="toolbar">
+            <div>
+                <h2>Detail Person</h2>
+                <span class="meta">CR80 85.6 x 54 mm • Front and Back</span>
+            </div>
+            <span class="sp" style="flex:1"></span>
+            <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" target="_blank" class="btn-ghost">PDF Front</a>
+            <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" target="_blank" class="btn-ghost">PDF Back</a>
         </div>
-        <span class="sp" style="flex:1"></span>
-        <a href="{% url 'pdf_tarjeta' t.id %}?cara=front" target="_blank" class="btn-ghost">PDF Frente</a>
-        <a href="{% url 'pdf_tarjeta' t.id %}?cara=back" target="_blank" class="btn-ghost">PDF Reverso</a>
-    </div>
 
-    <!-- DATOS - TUS MISMOS CAMPOS -->
-    <div class="datos">
-        <div><small>Nombre</small><b>{{ t.person_name }} {{ t.person_last_name }}</b></div>
-        <div><small>Empresa</small><b>{{ t.company.name }}</b></div>
-        <div><small>Plantilla</small><b>{{ t.plantilla.nombre }}</b></div>
-        <div><small>N° Empleado</small><b>{{ t.employee_num }}</b></div>
-        <div><small>ID</small><b>{{ t.id_number }}</b></div>
-        <div><small>Teléfono</small><b>{{ t.phone }}</b></div>
-        <div><small>Departamento</small><b>{{ t.department }}</b></div>
-        <div><small>Cargo</small><b>{{ t.person_title }}</b></div>
-        {% if es_admin %}<div><small>Creado por</small><b>{{ t.created_by.username }}</b></div>{% endif %}
-    </div>
+        <!-- DATOS - TUS MISMOS CAMPOS -->
+        <div class="datos">
+            <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                <small><b>Photo</b></small>
+                {% if t.photo %}
+                    <img src="{{ t.photo.url }}" style="width:100%; height:80%; object-fit:cover; border-radius:4px; margin-top:4px; display:block;">
+                    <!--  <span style="font-size:11px; color:var(--mute);">You already have a photo uploaded.<br>If you upload another one, it replaces it.</span> -->
+                {% else %}
+                    <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No photo</div>
+                {% endif %}
+            </div>
+            {% if t.signature %}
+                <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                    <small>Firma</small>
+                    <img src="{{ t.signature.url }}" style="width:100%; height:90px; object-fit:contain; border-radius:4px; margin-top:4px; display:block; background:#fff;">                
+                </div>
+            {% else %}
+                <div></div>
+            {% endif %}
+            
+            <div></div>
+            <div></div>
+            <div><small>Name</small><b>{{ t.person_name }} {{ t.person_last_name }}</b></div>
+            <div><small>Company</small><b>{{ t.company.name }}</b></div>
+            <div><small>Template</small><b>{{ t.plantilla.nombre }}</b></div>
+            <div><small>N° Employee</small><b>{{ t.employee_num }}</b></div>
+            <div><small>ID</small><b>{{ t.id_number }}</b></div>
+            <div><small>Phone</small><b>{{ t.phone }}</b></div>
+            <div><small>Section</small><b>{{ t.department }}</b></div>
+            <div><small>Role</small><b>{{ t.person_title }}</b></div>
+            {% if es_admin %}<div><small>Created by</small><b>{{ t.created_by.username }}</b></div>{% endif %}
+        </div>
 
-    <div class="no-print" style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
-        <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Editar Tarjeta</a>
-    </div>
-</main>
+        <div class="no-print" style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
+            <a href="{% url 'editar_tarjeta' t.id %}" class="btn-ghost">✏️ Edit Card</a>
+        </div>
+    </main>
 
-</body>
+    </body>
 </html>

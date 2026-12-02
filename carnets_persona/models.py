@@ -26,8 +26,8 @@ class CarnetPersona(models.Model):
     ]
 
     ID_TYPE_CHOICES = [
-        ('dni', 'Identification'),
         ('ce', 'Driver License'),
+        ('dni', 'ID'),        
         ('passport', 'Passport'),
         ('ruc', 'RUC'),
         ('other', 'Other'),
@@ -86,7 +86,7 @@ class CarnetPersona(models.Model):
     
     # Códigos
     barcode_type = models.CharField(max_length=20, choices=BARCODE_TYPES, default='code128')
-    barcode_data = models.CharField(max_length=100, blank=True, verbose_name="Barcode string data")  # blank=True por si se genera auto
+    barcode_data = models.CharField(max_length=100, blank=True, verbose_name="Barcode data")  # blank=True por si se genera auto
     barcode_image = models.ImageField(
         upload_to='cards_barcodes/',
         null=True,

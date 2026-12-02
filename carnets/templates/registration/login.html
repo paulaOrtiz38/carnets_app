@@ -1,17 +1,158 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
-<body style="font-family:Arial; padding:40px; text-align:center;">
-  <h2>Iniciar Sesión - Sistema Carnets</h2>
-  {% if form.errors %}
-  <p style="color:red;">Usuario o contraseña incorrectos</p>
-  {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <p>Usuario: {{ form.username }}</p>
-    <p>Contraseña: {{ form.password }}</p>
-    <!-- Esto es lo importante: si viene ?next=/admin/, lo ignoramos -->
-    <input type="hidden" name="next" value="/templates/">
-    <button type="submit" style="padding:10px 20px; background:#2a5de9; color:#fff; border:none;">Entrar</button>
-  </form>
+<head>
+    <title>Login - Card</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style>
+        :root{
+            --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68;
+            --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff;
+            --danger:#dc3545;
+        }
+        *{box-sizing:border-box}
+        body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+
+        /* SPLIT SCREEN */
+        .split{
+            display:grid; grid-template-columns:1fr 1fr; min-height:100vh;
+        }
+        @media(max-width:850px){
+            .split{grid-template-columns:1fr}
+            .left{display:none}
+        }
+
+        /* IZQUIERDA - BRANDING */
+        .left{
+            background:var(--accent); color:var(--onaccent);
+            padding:40px; display:flex; flex-direction:column; justify-content:space-between;
+            position:relative; overflow:hidden;
+        }
+        .left::after{
+            content:""; position:absolute; right:-80px; bottom:-80px;
+            width:300px; height:300px; background:rgba(255,255,255,.08); border-radius:50%;
+        }
+        .left::before{
+            content:""; position:absolute; right:40px; top:80px;
+            width:120px; height:120px; background:rgba(255,255,255,.08); border-radius:50%;
+        }
+        .left .logo{font-size:22px; font-weight:800; letter-spacing:.5px; position:relative; z-index:1}
+        .left .logo span{font-weight:400; opacity:.85}
+        .left .hero{position:relative; z-index:1; max-width:420px}
+        .left .hero h1{font-size:36px; line-height:1.1; margin:0 0 12px; font-weight:800}
+        .left .hero p{font-size:15px; opacity:.9; margin:0; line-height:1.6}
+        .left .mini-cards{display:flex; gap:12px; margin-top:28px; position:relative; z-index:1}
+        .left .mini-card{
+            background:rgba(255,255,255,.95); color:var(--ink); border-radius:10px;
+            width:150px; height:95px; padding:10px; box-shadow:0 10px 24px rgba(0,0,0,.2);
+        }
+        .left .mini-card .top{height:28%; background:var(--accent); border-radius:6px; margin-bottom:8px}
+        .left .mini-card .row{display:flex; gap:6px; align-items:center}
+        .left .mini-card .ph{width:26px; height:32px; background:#eef1f0; border-radius:4px}
+        .left .mini-card .ln{height:6px; background:#e5eae9; border-radius:99px; flex:1}
+        .left .mini-card .ln.short{width:40%}
+        .left .foot{font-size:12px; opacity:.7; position:relative; z-index:1}
+
+        /* DERECHA - FORM */
+        .right{
+            background:var(--panel); display:flex; align-items:center; justify-content:center;
+            padding:32px 20px;
+        }
+        .form-box{width:100%; max-width:380px}
+        .form-box h2{font-size:24px; margin:0 0 4px; font-weight:800}
+        .form-box p.sub{color:var(--mute); font-size:14px; margin:0 0 24px}
+
+        .error{
+            background:#fdecea; border:1px solid #f5c6cb; color:var(--danger);
+            padding:10px 12px; border-radius:6px; font-size:13px; margin:0 0 16px; text-align:center;
+        }
+
+        form p{margin:0 0 14px}
+        form p label{
+            display:block; font-weight:600; font-size:13px; color:var(--mute); margin-bottom:4px;
+            text-transform:uppercase; letter-spacing:.3px;
+        }
+        /* TU MISMO {{ form.username }} y {{ form.password }} */
+        form p input{
+            width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:6px;
+            background:var(--bg); font:inherit; color:var(--ink); box-sizing:border-box;
+        }
+        form p input:focus{
+            outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);
+        }
+
+        /* BOTON LOGAN - MISMO TEXTO */
+        button[type=submit]{
+            width:100%; padding:12px; margin-top:8px; background:var(--accent); color:var(--onaccent);
+            border:1px solid var(--accent); border-radius:6px; font:inherit; font-weight:700; cursor:pointer;
+        }
+        button[type=submit]:hover{opacity:.9}
+
+        .links{
+            display:flex; justify-content:space-between; margin-top:16px; font-size:13px;
+        }
+        .links a{color:var(--mute); text-decoration:none}
+        .links a:hover{color:var(--accent)}
+        .foot-right{margin-top:28px; text-align:center; font-size:12px; color:var(--mute)}
+    </style>
+</head>
+<body>
+
+<div class="split">
+
+    <!-- IZQUIERDA -->
+    <div class="left">
+        <div class="logo">CARD <span>• System</span></div>
+
+        <div class="hero">
+            <h1>Crea carnets<br>que se ven<br>como impresos.</h1>
+            <p>Diseña tu plantilla, agrega a tu persona y descarga el PDF en CR80 - Frente y Reverso - listo para imprimir.</p>
+
+            <div class="mini-cards">
+                <div class="mini-card">
+                    <div class="top"></div>
+                    <div class="row"><div class="ph"></div><div style="flex:1"><div class="ln"></div><div class="ln short" style="margin-top:5px;"></div></div></div>
+                </div>
+                <div class="mini-card" style="transform:rotate(6deg); opacity:.95;">
+                    <div class="top" style="background:#c2410c;"></div>
+                    <div class="row"><div class="ph"></div><div style="flex:1"><div class="ln"></div><div class="ln short" style="margin-top:5px;"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="foot">CR80 85.6 x 54 mm • Frente y Reverso • PDF listo para imprimir</div>
+    </div>
+
+    <!-- DERECHA -->
+    <div class="right">
+        <div class="form-box">
+            <h2>Login - Card</h2>
+            <p class="sub">Welcome!. Sign In to continue.</p>
+
+            {% if form.errors %}
+            <p class="error">Couldn’t find this account</p>
+            {% endif %}
+
+            <!-- TU MISMO FORM, NO CAMBIÉ NOMBRES -->
+            <form method="post">
+                {% csrf_token %}
+                <p><label>User</label>{{ form.username }}</p>
+                <p><label>Password</label>{{ form.password }}</p>
+                <!-- Esto es lo importante: si viene ?next=/admin/, lo ignoramos -->
+                <input type="hidden" name="next" value="/templates/">
+                <button type="submit">Login</button>
+            </form>
+
+            <div class="links">
+                <!-- <a href="#">Did you forget your password?</a>
+                <a href="#">Help</a> -->
+            </div>
+
+            <div class="foot-right">© 2026 Card System • Admin y Editor</div>
+        </div>
+    </div>
+
+</div>
+
 </body>
 </html>

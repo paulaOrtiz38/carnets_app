@@ -7,7 +7,7 @@ from carnets.models import PlantillaCarnet
 class CarnetPersonaForm(forms.ModelForm):
     class Meta:
         model = CarnetPersona
-        fields = ['plantilla', 'company', 'person_name', 'person_last_name', 'person_title', 'phone', 'department','card_type', 'employee_num','id_type', 'barcode_type', 'barcode_data', 'id_number',  'photo', 'signature', 'card_number', 'status']
+        fields = ['plantilla', 'company', 'person_name', 'person_last_name', 'person_title', 'phone', 'department','card_type', 'employee_num','id_type', 'id_number', 'barcode_type', 'barcode_data',  'photo', 'signature', 'card_number', 'status']
 
     # ESTO TIENE QUE TENER 4 ESPACIOS AL INICIO - SI LO PONES SIN ESPACIOS, NO SIRVE
     def __init__(self, *args, **kwargs):
