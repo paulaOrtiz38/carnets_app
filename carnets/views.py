@@ -315,7 +315,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
             
         elif elem.tipo == 'text_field':
             #print(f'datos field, {elem.texto_fijo}')
-            texto = elem.texto_fijo or "XYZZZZ"
+            texto = elem.texto_fijo or "-"
         elif elem.tipo == 'imagen' and elem.imagen:
             p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
@@ -494,6 +494,7 @@ def generar_pdf_plantilla(request, pk):
 
     datos_empleado = {
         'name': 'JHON DOE GARCIA RODRIGUEZ',
+        #'last_name':'DIAZ',
         'role': 'Developer Full Stack Senior',
         'company': plantilla.company.name if plantilla.company else 'The company',
         'identification': '12345678',
@@ -548,7 +549,8 @@ def generar_pdf_persona(request, pk):
         
         # Datos reales del empleado
         datos_empleado = {
-            'name': persona.person_name.upper(),
+            'name': persona.full_name.upper(),
+            #'last_name': persona.person_last_name.upper(),
             'role': persona.person_title,
             'company': persona.company.name,
             'identification': persona.id_number,

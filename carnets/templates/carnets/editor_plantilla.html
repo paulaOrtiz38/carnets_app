@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68; --line:#d5dcda;
-  --accent:#0e6b5c; --onaccent:#fff; --danger:#dc3545; --blue:#0d6efd;
+  --accent:#a1a5a4; --onaccent:#fff; --danger:#dc3545; --blue:#0d6efd;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
@@ -104,8 +104,8 @@ header.toolbar select{
 <body>
 
 <header class="toolbar">
-    <a href="{% url 'lista_templates' %}" class="btn-ghostv">← Volver</a>
-  <h2>Editor: {{ plantilla.nombre }}</h2>
+    <a href="{% url 'lista_templates' %}" class="btn-ghostv">← Back</a>
+  <h2>Edit: {{ plantilla.nombre }}</h2>
   <span class="info-canvas">{{ canvas_w }} x {{ canvas_h }} px | 10px = 1mm</span>
   
   <span class="sp"></span>
@@ -119,8 +119,8 @@ header.toolbar select{
   </form>
 
   <div id="sides">
-    <button type="button" class="tab-cara {% if cara_actual == 'front' or not cara_actual %}active{% endif %}" data-cara="front">Front</button>
-    <button type="button" class="tab-cara {% if cara_actual == 'back' %}active{% endif %}" data-cara="back">Back</button>
+    <button type="button" class="tab-cara {% if cara_actual == 'front' or not cara_actual %}active{% endif %}" data-cara="front">View Front</button>
+    <button type="button" class="tab-cara {% if cara_actual == 'back' %}active{% endif %}" data-cara="back">View Back</button>
   </div>
 </header>
 
@@ -128,28 +128,28 @@ header.toolbar select{
   <!-- PANEL LATERAL -->
   <div class="panel" id="panel-elementos">
     <h4>Drag & drop al canvas</h4>
-    <div class="elemento-panel" draggable="true" data-tipo="name">📝 Name</div>
+    <div class="elemento-panel" draggable="true" data-tipo="name">📝 Full Name</div>
     <div class="elemento-panel" draggable="true" data-tipo="role">💼 Role</div>
-    <div class="elemento-panel" draggable="true" data-tipo="code">🔢 Code</div>
-    <div class="elemento-panel" draggable="true" data-tipo="identification">🪪 Identification</div>
+    <!-- <div class="elemento-panel" draggable="true" data-tipo="code">🔢 Code</div> -->
+    <div class="elemento-panel" draggable="true" data-tipo="identification">🪪 ID</div>
     <div class="elemento-panel" draggable="true" data-tipo="phone">📞 Phone</div>
-    <div class="elemento-panel" draggable="true" data-tipo="num_employed">🔢 # Employed</div>
+    <div class="elemento-panel" draggable="true" data-tipo="num_employed">#️⃣ ID Employee</div>
     <div class="elemento-panel" draggable="true" data-tipo="company">🏢 Company</div>
     <div class="elemento-panel" draggable="true" data-tipo="logo">🖼 Logo</div>
     <div class="elemento-panel" draggable="true" data-tipo="photo">📷 Photo</div>
     <div class="elemento-panel" draggable="true" data-tipo="qr">📱 QR</div>
-    <div class="elemento-panel" draggable="true" data-tipo="barcode">📊 Barcode</div>
+    <div class="elemento-panel" draggable="true" data-tipo="barcode">🔢 Barcode</div>
     <div class="elemento-panel" draggable="true" data-tipo="signature">✒ Signature</div>
     <div class="elemento-panel" draggable="true" data-tipo="text_field">🔤 Field Text</div>
     <div class="elemento-panel" draggable="true" data-tipo="image">🖼 Image</div>
 
-    <h5>Figuras</h5>
+    <h5>Shapes</h5>
     <div class="menu-figuras">
-      <button class="btn-figura" data-figura="circulo" title="Círculo">○ Círculo</button>
-      <button class="btn-figura" data-figura="cuadrado" title="Cuadrado">□ Cuadrado</button>
-      <button class="btn-figura" data-figura="triangulo" title="Triángulo">△ Triángulo</button>
-      <button class="btn-figura" data-figura="estrella" title="Estrella">☆ Estrella</button>
-      <button class="btn-figura" data-figura="rectangulo" title="Rectángulo" style="grid-column:1/-1">▭ Rectángulo</button>
+      <button class="btn-figura" data-figura="circulo" title="Círculo">○ Circle</button>
+      <button class="btn-figura" data-figura="cuadrado" title="Cuadrado">□ Square</button>
+      <button class="btn-figura" data-figura="triangulo" title="Triángulo">△ Triangle</button>
+      <button class="btn-figura" data-figura="estrella" title="Estrella">☆ Star</button>
+      <button class="btn-figura" data-figura="rectangulo" title="Rectángulo" style="grid-column:1/-1">▭ Rectangle</button>
     </div>
 
     <a href="{% url 'generar_template_pdf' plantilla.id %}?cara={{ cara_actual|default:'front' }}" target="_blank" class="link-pdf">View PDF {{ cara_actual|default:'front' }}</a>

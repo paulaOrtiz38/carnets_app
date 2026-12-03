@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Logout - Card</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root{ --bg:#f3f5f4; --panel:#fff; --ink:#16211f; --mute:#5d6b68; --line:#d5dcda; --accent:#0e6b5c; --onaccent:#fff; }
+        *{box-sizing:border-box}
+        body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+        .split{display:grid; grid-template-columns:1fr 1fr; min-height:100vh}
+        @media(max-width:850px){ .split{grid-template-columns:1fr} .left{display:none} }
+        .left{background:var(--accent); color:var(--onaccent); padding:40px; display:flex; flex-direction:column; justify-content:space-between}
+        .left h1{font-size:32px; line-height:1.1; margin:0}
+        .right{background:var(--panel); display:flex; align-items:center; justify-content:center; padding:32px 20px}
+        .box{width:100%; max-width:380px; text-align:center}
+        .box h2{font-size:24px; margin:0 0 4px}
+        .box p{color:var(--mute)}
+        button{width:100%; padding:12px; background:var(--accent); color:var(--onaccent); border:1px solid var(--accent); border-radius:6px; font:inherit; font-weight:700; cursor:pointer; margin-top:16px}
+        .btn-ghost{display:block; margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:6px; text-decoration:none; color:var(--ink)}
+    </style>
+</head>
+<body>
+<div class="split">
+    <div class="left">
+        <div style="font-weight:800; font-size:22px;">CARD <span style="font-weight:400;">• System</span></div>
+        <div><h1>¿Ya terminaste?</h1><p style="opacity:.9;">Cierra sesión para que nadie más use tu cuenta de editor o admin.</p></div>
+        <div style="font-size:12px; opacity:.7;">CR80 85.6 x 54 mm • Frente y Reverso</div>
+    </div>
+    <div class="right">
+        <div class="box">
+            <h2>Logout - Card</h2>
+            <p>Hola <b>{{ request.user.username }}</b>, ¿seguro que quieres salir?</p>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">🚪 Sí, cerrar sesión</button>
+            </form>
+            <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← No, volver</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
