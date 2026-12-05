@@ -37,8 +37,19 @@ def lista_templates(request):
     # EDITOR: solo ve lo que creó
     if es_admin(request.user):
         return redirect('/admin/carnets/plantillacarnet/')
-   
-    print('entra a lista HTML lista_templates :') # probar
+
+    profile = getattr(request.user, 'profile', None)
+    rol = getattr(profile, 'rol', None) if profile else None
+    company = getattr(profile, 'company', None) if profile else None
+    
+    if rol == 'editor' and company:
+        plantillas = PlantillaCarnet.objects.filter(company=company)
+    elif rol == 'editor' and not company:
+        plantillas = PlantillaCarnet.objects.none()  # Sin compañía = no ve nada
+    else:
+        plantillas = PlantillaCarnet.objects.filter(created_by=request.user)
+
+
     plantillas = PlantillaCarnet.objects.filter(owner=request.user).order_by('-created_at')
     return render(request, 'carnets/lista.html', {'plantillas': plantillas,'plantilla': None,})
 
@@ -48,24 +59,34 @@ def crear_template(request):
 
     if es_admin(request.user):
         return redirect('/admin/carnets/plantillacarnet/add/')
+
+    # Si es editor sin compañía, no lo dejes ni entrar al form
+    profile = getattr(request.user, 'profile', None)
+    rol = getattr(profile, 'rol', None) if profile else None
+    company = getattr(profile, 'company', None) if profile else None
+
+    if rol == 'editor' and not company and not request.user.is_superuser:
+        return render(request, 'carnets/sin_compania.html', {
+            'mensaje': 'You do not have an assigned company. Ask the administrator to assign a company to you so that you can create templates.'
+        })
     
     if request.method == 'POST':
         form = PlantillaForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
             plantilla = form.save(commit=False)
-            plantilla.owner = request.user
-            plantilla.created_by = request.user
-            if request.user.profile.company:
-                plantilla.company = request.user.profile.company
+
+            if rol == 'editor' and company:
+                plantilla.company = company
+                plantilla.created_by = request.user
+                plantilla.owner = request.user
             plantilla.save()
             return redirect('lista_templates')
     else:
-        #form = PlantillaForm(user=request.user)
-        
         form = PlantillaForm(request.POST or None, request.FILES or None, user=request.user)
+        
     return render(request, 'carnets/crear.html', {'form': form})
-
 #fin add
+
 @login_required
 def editar_template(request, pk):
     if es_admin(request.user):
@@ -77,13 +98,6 @@ def editar_template(request, pk):
     canvas_w = 856 if plantilla.orientacion == 'H' else 540
     canvas_h = 540 if plantilla.orientacion == 'H' else 856
     return render(request, 'carnets/editor_plantilla.html', {'plantilla': plantilla, 'canvas_w': canvas_w, 'canvas_h': canvas_h, 'cara_actual': cara_actual,})
-
-    dims = plantilla.get_dimensiones_px()
-    return render(request, 'carnets/editor_plantilla.html', {
-        'plantilla': plantilla,
-        'canvas_w': dims['w'],
-        'canvas_h': dims['h']
-    })
 
 def edit_data_template(request, pk):
     #print(f"EDIT DATA TEMPLATE")
@@ -496,7 +510,7 @@ def generar_pdf_plantilla(request, pk):
         'name': 'JHON DOE GARCIA RODRIGUEZ',
         #'last_name':'DIAZ',
         'role': 'Developer Full Stack Senior',
-        'company': plantilla.company.name if plantilla.company else 'The company',
+        'company': plantilla.company.name if plantilla.company else 'The company name',
         'identification': '12345678',
         'phone': '999-888-777',
         'num_employed': 'EMP-001',

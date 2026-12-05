@@ -1,0 +1,22 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sin compañía</title>
+    <link rel="stylesheet" href="{% static 'css/carnets.css' %}">
+</head>
+<body>
+<header>
+    <h1>No company assigned</h1>
+    <span class="sp"></span>
+    <a href="{% url 'lista_templates' %}" class="btn-ghost">← Back</a>
+</header>
+<main>
+    <div class="card" style="text-align:center; padding:40px;">
+        <h2>⚠️ You have no company assigned.</h2>
+        <p style="color:var(--mute);">{{ mensaje }}</p>
+        <p>User: <b>{{ request.user.username }}</b></p>
+    </div>
+</main>
+</body>
+</html>

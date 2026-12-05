@@ -86,6 +86,9 @@ ADMIN12345
 test1
 test12345+
 
+lina
+321654A+
+
 
 tool database PGADMIN
 

@@ -11,9 +11,18 @@ def es_admin(user):
 
 @login_required
 def lista_tarjetas(request):
-    print('entra a lista lista_tarjetas:') # probar
     if es_admin(request.user):
         return redirect('/admin/carnets_persona/carnetpersona/')
+
+    # Editor solo puede editar plantillas de SU compañía
+    profile = getattr(request.user, 'profile', None)
+    rol = getattr(profile, 'rol', None) if profile else None
+    company = getattr(profile, 'company', None) if profile else None
+
+    if rol == 'editor' and not company and not request.user.is_superuser:
+        return render(request, 'carnets/sin_compania.html', {
+            'mensaje': 'You do not have an assigned company. Ask the administrator to assign a company.'
+        })
     
     tarjetas = CarnetPersona.objects.filter(created_by=request.user).order_by('-created_at')
     return render(request, 'carnets_persona/lista.html', {
