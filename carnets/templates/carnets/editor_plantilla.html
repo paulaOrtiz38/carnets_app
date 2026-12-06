@@ -358,6 +358,7 @@ header.toolbar select{
         const data = await res.json();
         if(data.status === 'ok') {
             crearElementoEnCanvasGeneral(data.id, tipo, x, y, data.get_tipo_display);
+            location.reload();
         }
     });
 
