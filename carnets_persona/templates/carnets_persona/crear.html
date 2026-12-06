@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Add People</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="stylesheet" href="{% static 'css/carnets.css' %}"> 
+        <style>
+            /* LAYOUT */
+            main{max-width:1000px; margin:0 auto; padding:16px 20px; display:grid; grid-template-columns:1fr 360px; gap:16px; align-items:start}
+            @media(max-width:900px){ main{grid-template-columns:1fr} }
+
+            /* BOTON GUARDAR - MISMO TEXTO */
+            button[type=submit]{
+                width:100%; padding:11px; margin-top:8px; background:var(--accent); color:var(--onaccent);
+                border:1px solid var(--accent); border-radius:6px; font:inherit; font-weight:600; cursor:pointer;
+            }
+            button[type=submit]:hover{opacity:.9}
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Add Person</h1>
+            <span>New Person</span>
+            <span class="sp"></span>
+            <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Back</a>
+        </header>
+        <main>
+            <div class="card">
+                <h2>Information</h2>
+                <p class="meta">Fill in the details, and then the card is generated using your template.</p>
+
+                <!-- TU MISMO FORM, NO CAMBIÉ NOMBRES -->
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit">Save</button>
+                </form>
+
+                <p style="text-align:center; margin:12px 0 0;">
+                    <a href="{% url 'lista_tarjetas' %}" style="color:var(--mute); font-size:13px;">Cancel</a>
+                </p>
+            </div>
+
+        </main>
+
+    </body>
+</html>

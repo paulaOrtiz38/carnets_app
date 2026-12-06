@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Templates</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="stylesheet" href="{% static 'css/carnets.css' %}">
+
+</head>
+    <body>
+        <header>
+            <h1>{% if request.user.profile.rol == 'admin' %}All Templates{% else %}My Templates{% endif %}</h1>
+            <span class="sp">Hi, {{ request.user.username }} ({{ request.user.profile.rol }})</span>
+            <span></span>
+             <!-- <a href="{% url 'logout' %}" class="btn-logout">Logout</a> -->
+            
+            <a href="{% url 'lista_tarjetas' %}" class="btn-green">People Cards</a>
+            <a href="{% url 'crear_template' %}" class="btn-pri">➕ Add Template</a>
+            <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
+                {% csrf_token %}
+                <button type="submit" style="background:transparent; border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; color:var(--ink);">
+                    🚪 Logout
+                </button>
+            </form>
+        </header>
+
+        <main>
+            <div class="toolbar-list">
+                <div>
+                    <h2>{% if request.user.profile.rol == 'admin' %}All Templates{% else %}My Templates{% endif %}</h2>
+                    <span class="meta">{{ plantillas|length }} Templates</span>
+                </div>
+                <span class="sp" style="flex:1"></span>
+                <div class="tabs" id="filterTabs">
+                    <button type="button" class="tab-cara active" data-filter="all">All</button>
+                    <button type="button" class="tab-cara" data-filter="H">Landscape</button>
+                    <button type="button" class="tab-cara" data-filter="V">Portrait</button>
+                </div>
+            </div>
+
+            <div class="toolbar-list">
+                <div class="search-box">
+                    <input type="text" id="buscarPlantilla" placeholder="Search by name or company...">
+                </div>
+            </div>
+
+            {% if plantillas %}
+            <div class="grid" id="gridPlantillas">
+                {% for p in plantillas %}
+                <!-- TU MISMO FOR, SOLO CAMBIÓ EL DISEÑO -->
+                <article class="card-template" data-orientacion="{{ p.orientacion }}" data-search="{{ p.nombre|lower }} {{ p.company.name|lower }} {{ p.owner.username|lower }}">
+                    <div class="card-header">
+                        <div class="icon">🪪</div>
+                        <div style="flex:1; min-width:0">
+                            <h4>{{ p.nombre }}</h4>
+                        </div>
+                        {% if p.orientacion == 'H' %}
+                            <span class="badge">Landscape 85.6 x 54</span>
+                        {% else %}
+                            <span class="badge orange">Portrait 54 x 85.6</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- <div class="mini-preview2" style="position:relative;">
+                    <a href="{% url 'editor_canvas' p.id %}" style="text-decoration:none; color:inherit; display:flex; width:100%; height:100%; align-items:center; justify-content:center;">
+                        💳 Card edition
+                        </a>
+                    </div> -->
+
+                    <div class="card-meta">
+                        <span>🏢 {{ p.company.name }}</span>
+                        <span>👤 Owner: {{ p.owner.username }}</span>
+                        <span>🧩 {{ p.elementos.count }} elements</span>
+                    </div>
+        
+                    <!-- BOTÓN EDITAR DISEÑO - DEBAJO DE LA MINIATURA -->
+                    <div class="card-actions">
+                        <!-- TUS MISMOS URLS -->
+                        <a href="{% url 'edit_data_template' p.id %}" class="btn-pri" style="text-decoration:none;">✏️ Edit Information</a>
+                        <a href="{% url 'editor_canvas' p.id %}"  class="btn-ghost" style="background:#789e59; color:white; border-color:#789e59;">💳 Card Design</a>
+                    <!--  <a href="{% url 'editor_canvas' p.id %}?cara=front" class="btn-ghost">Front</a>
+                        <a href="{% url 'editor_canvas' p.id %}?cara=back" class="btn-ghost">Back</a>
+                        <a href="{% url 'generar_template_pdf' p.id %}" target="_blank" class="btn-ghost" style="background:#789e59; color:white; border-color:#789e59;">View PDF</a> -->
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty">
+                <h3>You don't have a template.</h3>
+                <p>Add your first template now.</p>
+                <br>
+                <a href="{% url 'crear_template' %}" class="btn-pri">➕ Add Template</a>
+                <a href="{% url 'lista_tarjetas' %}" class="btn-green">People Cards</a>
+            </div>
+            {% endif %}
+        </main>
+
+        <script>
+            const inputBuscar = document.getElementById('buscarPlantilla');
+            const cards = document.querySelectorAll('.card-template');
+            let filtroActual = 'all';
+            function aplicarFiltros(){
+                const texto = (inputBuscar.value || '').toLowerCase().trim();
+                cards.forEach(c => {
+                    const coincideTexto = !texto || c.dataset.search.includes(texto);
+                    const coincideOrientacion = filtroActual === 'all' || c.dataset.orientacion === filtroActual;
+                    c.style.display = (coincideTexto && coincideOrientacion) ? '' : 'none';
+                });
+            }
+            if(inputBuscar) inputBuscar.addEventListener('input', aplicarFiltros);
+            document.querySelectorAll('#filterTabs .tab-cara').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#filterTabs .tab-cara').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    filtroActual = btn.dataset.filter;
+                    aplicarFiltros();
+                });
+            });
+        </script>
+    </body>
+</html>

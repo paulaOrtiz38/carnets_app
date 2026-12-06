@@ -1,0 +1,185 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Edit People - {{ tarjeta.person_name }}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="stylesheet" href="{% static 'css/carnets.css' %}"> 
+        <style>            
+            /* LAYOUT */
+            main{max-width:1000px; margin:0 auto; padding:16px 20px; display:grid; grid-template-columns:1fr 360px; gap:16px; align-items:start}
+            @media(max-width:900px){ main{grid-template-columns:1fr} }
+
+            /* BOTON ACTUALIZAR - MISMO TEXTO */
+            button[type=submit]{
+                width:100%; padding:11px; margin-top:8px; background:var(--accent); color:var(--onaccent);
+                border:1px solid var(--accent); border-radius:6px; font:inherit; font-weight:600; cursor:pointer;
+            }
+            button[type=submit]:hover{opacity:.9}
+        </style>
+    </head>
+    <body>
+
+        <header>
+            <h1>Edit Card - {{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</h1>
+            <span class="sp">{{ request.user.username }} ({{ request.user.profile.rol }})</span>
+            <a href="{% url 'lista_tarjetas' %}" class="btn-ghost">← Back</a>
+        </header>
+
+        <main>
+            <div class="card">
+                <h2>Information</h2>
+                <p class="meta">Update Information</p>
+
+                <!-- TU MISMO FORM, NO CAMBIÉ NOMBRES -->
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit">Save</button>
+                </form>
+                <p style="text-align:center; margin:12px 0 0;">
+                    <a href="{% url 'lista_tarjetas' %}" style="color:var(--mute); font-size:13px;">Cancel</a>
+                </p>
+            </div>
+
+            <aside class="preview">
+                <h3>Card Data</h3>
+                <p class="hint">CR80 85.6 x 54 mm.</p>
+
+                <div class="datos-preview">
+                    <small>Current Template </small>
+                    <span id="previewPlantilla">{{ tarjeta.plantilla.nombre|default:'— choose a template —' }}</span>
+                </div>
+
+                <div class="datos-preview">
+                    <small>Card Images - {{ tarjeta.person_name }} {{ tarjeta.person_last_name }}</small>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+                        <!-- 1. FOTO -->
+                        <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                            <small style="font-size:11px;">Photo</small>
+                            {% if tarjeta.photo %}
+                                <img src="{{ tarjeta.photo.url }}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; margin-top:4px; display:block;">
+                            <!--  <span style="font-size:11px; color:var(--mute);">You already have a photo uploaded.<br>If you upload another one, it replaces it.</span> -->
+                            {% else %}
+                                <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No photo</div>
+                                <span style="font-size:11px; color:var(--mute);">Upload a photo</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- 2. FIRMA -->
+                        <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                            <small style="font-size:11px;">Signature</small>
+                            {% if tarjeta.signature %}
+                                <img src="{{ tarjeta.signature.url }}" style="width:100%; height:90px; object-fit:contain; border-radius:4px; margin-top:4px; display:block; background:#fff;">
+                            <!--  <span style="font-size:11px; color:var(--mute);">You already have a signature uploaded.<br>If you upload another one, it replaces it.</span> -->
+                            {% else %}
+                                <div style="width:100%; height:90px; background:#eef1f0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); border-radius:4px; margin-top:4px;">No signature</div>
+                                <span style="font-size:11px; color:var(--mute);">Upload a signature</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- 3. QR - SE GENERA CON TU EMPLOYEE_NUM -->
+                    <!--  <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                            <small style="font-size:11px;">QR</small>
+                            {% if tarjeta.qr_code %}
+                                <img src="{{ tarjeta.qr_code.url }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">                   
+                            {% else %}
+                                <img id="previewQRImg" src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ tarjeta.employee_num|default:tarjeta.id }}" style="width:90px; height:90px; object-fit:contain; margin:4px auto; display:block;">
+                            {% endif %}
+                            <span style="font-size:11px; color:var(--mute);">QR of {{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                        </div> -->
+
+                        <!-- 4. BARCODE - SE GENERA CON TU EMPLOYEE_NUM -->
+                    <!--  <div style="border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#fff;">
+                            <small style="font-size:11px;">Barcode</small>
+                            {% if tarjeta.barcode_data %}
+                                <div style="width:100%; height:90px; margin-top:4px; background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); border-radius:4px; display:flex; align-items:flex-end; justify-content:center;">
+                                    <span style="background:#fff; font-size:10px; padding:1px 6px; font-weight:700;">{{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                                </div>
+                            {% endif %}
+                            <span style="font-size:11px; color:var(--mute);">Barcode de {{ tarjeta.employee_num|default:tarjeta.id }}</span>
+                        </div> -->
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <script>
+            function bindPreview(inputName, elId, fallback){
+                const input = document.querySelector(`[name="${inputName}"]`);
+                const el = document.getElementById(elId);
+                if(input && el){
+                    const update = () => { el.textContent = input.value || fallback; };
+                    input.addEventListener('input', update);
+                    input.addEventListener('change', update);
+                }
+            }
+            const nombreInput = document.querySelector('input[name="person_name"]');
+            const apellidoInput = document.querySelector('input[name="person_last_name"]');
+            const previewNombre = document.getElementById('previewNombre');
+            function updateNombre(){
+                const n = nombreInput ? nombreInput.value : '';
+                const a = apellidoInput ? apellidoInput.value : '';
+                const full = (n + ' ' + a).trim();
+                if(previewNombre) previewNombre.textContent = full || 'Nombre Apellido';
+            }
+            if(nombreInput) nombreInput.addEventListener('input', updateNombre);
+            if(apellidoInput) apellidoInput.addEventListener('input', updateNombre);
+
+            bindPreview('person_title', 'previewCargo', 'Cargo');
+
+            const empresaSelect = document.querySelector('select[name="company"]');
+            const previewCompany = document.getElementById('previewCompany');
+            const previewBackCompany = document.getElementById('previewBackCompany');
+            if(empresaSelect){
+                empresaSelect.addEventListener('change', () => {
+                    const opt = empresaSelect.options[empresaSelect.selectedIndex];
+                    const txt = opt ? opt.text : 'Tu Empresa';
+                    if(previewCompany) previewCompany.textContent = txt;
+                    if(previewBackCompany) previewBackCompany.textContent = txt;
+                });
+            }
+            const plantillaSelect = document.querySelector('select[name="plantilla"]');
+            const previewPlantilla = document.getElementById('previewPlantilla');
+            if(plantillaSelect && previewPlantilla){
+                plantillaSelect.addEventListener('change', () => {
+                    const opt = plantillaSelect.options[plantillaSelect.selectedIndex];
+                    previewPlantilla.textContent = opt ? opt.text : '—';
+                });
+            }
+            const empInput = document.querySelector('input[name="employee_num"]');
+            const previewEx = document.getElementById('previewEx');
+            const previewBackId = document.getElementById('previewBackId');
+            function updateIds(){
+                const emp = empInput ? empInput.value : '1234';
+                const deptInput = document.querySelector('input[name="department"]');
+                const dept = deptInput ? deptInput.value : 'Departamento';
+                if(previewEx) previewEx.innerHTML = 'ID: ' + (emp || '1234') + '<br>' + (dept || 'Departamento');
+                if(previewBackId) previewBackId.textContent = emp || '1234';
+            }
+            if(empInput) empInput.addEventListener('input', updateIds);
+            const deptInput2 = document.querySelector('input[name="department"]');
+            if(deptInput2) deptInput2.addEventListener('input', updateIds);
+
+            const photoInput = document.querySelector('input[name="photo"]');
+            const previewPhoto = document.getElementById('previewPhoto');
+            const previewPhotoPlaceholder = document.getElementById('previewPhotoPlaceholder');
+            if(photoInput && previewPhoto){
+                photoInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if(file){
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            previewPhoto.src = ev.target.result;
+                            previewPhoto.style.display = 'block';
+                            if(previewPhotoPlaceholder) previewPhotoPlaceholder.style.display = 'none';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        </script>
+
+    </body>
+</html>
