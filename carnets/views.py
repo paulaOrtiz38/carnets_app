@@ -507,7 +507,7 @@ def generar_pdf_plantilla(request, pk):
         p.drawImage(plantilla.imagen_fondo.path, 0, 0, width=w, height=h)
 
     datos_empleado = {
-        'name': 'JHON DOE GARCIA RODRIGUEZ',
+        'full_name': 'JHON DOE GARCIA RODRIGUEZ',
         #'last_name':'DIAZ',
         'role': 'Developer Full Stack Senior',
         'company': plantilla.company.name if plantilla.company else 'The company name',
@@ -563,7 +563,7 @@ def generar_pdf_persona(request, pk):
         
         # Datos reales del empleado
         datos_empleado = {
-            'name': persona.full_name.upper(),
+            'full_name': persona.full_name.upper(),
             #'last_name': persona.person_last_name.upper(),
             'role': persona.person_title,
             'company': persona.company.name,
