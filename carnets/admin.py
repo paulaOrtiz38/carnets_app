@@ -5,10 +5,11 @@ from django.urls import reverse
 from.models import PlantillaCarnet, ElementoPlantilla
 
 
+""" muestra en el formulario de plantilla en una tablita en la parte inferior los elementos asociados"""
 class ElementoPlantillaInline(admin.TabularInline):
     model = ElementoPlantilla
     extra = 0
-    fields = ['tipo', 'texto_fijo', 'x', 'y', 'width', 'height', 'font_size','color']
+    fields = ['tipo', 'texto_fijo','cara',  'font_size','color']
      # Aquí cambias el nombre del panel
     verbose_name = "Template Element"
     verbose_name_plural = "Template Elements"
@@ -17,19 +18,20 @@ class ElementoPlantillaInline(admin.TabularInline):
 @admin.register(PlantillaCarnet)
 class PlantillaCarnetAdmin(admin.ModelAdmin):
     list_display = ['id', 'nombre', 'company','owner', 'created_at','orientacion','editar_canvas', 'descargar_pdf']
-    exclude = ['empresa','owner']
+    exclude = ['empresa']
     readonly_fields = ['created_by', 'owner']
+
+    search_fields = ['nombre','company__name']
+    list_filter = ['company']
 
     inlines = [ElementoPlantillaInline]
 
-        # El editor no ve owner ni created_by en el form del admin
+    # El editor no ve owner ni created_by en el form del admin
     def get_fields(self, request, obj=None):
         if request.user.is_superuser:
             return ['nombre', 'company', 'orientacion', 'imagen_fondo', 'owner', 'created_by']
         return ['nombre', 'company', 'orientacion', 'imagen_fondo']
 
-    # O más fácil: hazlos solo lectura
-    readonly_fields = ['created_by', 'owner']
 
     def editar_canvas(self, obj):
         # reverse arma la URL correcta: /templates/1/editor/
@@ -59,9 +61,15 @@ class PlantillaCarnetAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not obj.owner:
             obj.owner = request.user
+        if not obj.created_by:
+            obj.created_by = request.user
         super().save_model(request, obj, form, change)
 
 @admin.register(ElementoPlantilla)
 class ElementoPlantillaAdmin(admin.ModelAdmin):
     list_display = ['id', 'plantilla', 'tipo', 'texto_fijo', 'x', 'y']
     list_per_page = 20
+
+    search_fields = ['plantilla__nombre', 'texto_fijo', 'tipo']
+    list_filter = ['plantilla', 'tipo']
+    

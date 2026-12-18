@@ -60,6 +60,7 @@ class ElementoPlantilla(models.Model):
         ('num_employed', 'Employed'),    
         ('signature', 'Signature'),      
         ('text_field', 'Field Text'),         
+        ('full_name', 'Full Name'),         
         ('shape', 'Shape'), # Nuevo
     ]
     #nuevo start

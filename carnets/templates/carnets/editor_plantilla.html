@@ -444,7 +444,6 @@ header.toolbar select{
         //GUARDAS SOLO LAS PROPIEDADES DEL ELEMENTO FIGURA
     }
     //agregar las propiedades de la figura
-    
     function aplicarPropiedades() {
         if (!elementoSeleccionado) return;
         
@@ -566,7 +565,7 @@ header.toolbar select{
     }
 
     function guardarPropiedades(el) {
-        console.log('save propiedades', el)
+        //console.log('save propiedades', el)
         fetch("{% url 'actualizar_elemento' %}", {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrftoken},
@@ -615,6 +614,13 @@ header.toolbar select{
     function getCsrfToken() { return '{{ csrf_token }}'; }
     function templateId(){ return plantillaId }
     function sideCard(){ return caraActual }
+
+    function getZIndex(tipo){
+        if(tipo === 'shape') return 0;
+        if(tipo === 'imagen' || tipo === 'fondo' || tipo === 'background') return 1;
+        if(['logo','photo','signature','qr','barcode'].includes(tipo)) return 2;
+        return 3; // texto al frente
+    }
 </script>
 <script src="{% static 'js/editor.js' %}"></script>
 </body>

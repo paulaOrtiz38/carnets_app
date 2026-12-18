@@ -253,60 +253,89 @@ from carnets.utils import generate_barcode_image, generar_imagen_carnet
 
 def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
     """
-    Reduce el font_size hasta que el texto quepa en ancho_max y alto_max.
-    Si no cabe ni con font_size=6, corta el texto con...
+    Respeta el font_size asignado en el editor.
+    El ALTO es solo el marco - si no cabe, corta las líneas que no caben.
     """
+    if not texto:
+        return font_size_inicial, []
+
     font_size = font_size_inicial
-    min_font = 6
+    p.setFont(font_name, font_size)
 
-    while font_size >= min_font:
-        p.setFont(font_name, font_size)
-        lineas = []
-        palabras = texto.split(' ')
-        linea_actual = ''
+    # 1. Partir en líneas solo por ANCHO
+    lineas = []
+    palabras = texto.split(' ')
+    linea_actual = ''
 
-        for palabra in palabras:
-            test_linea = linea_actual + ' ' + palabra if linea_actual else palabra
-            if stringWidth(test_linea, font_name, font_size) <= ancho_max:
-                linea_actual = test_linea
-            else:
-                if linea_actual:
-                    lineas.append(linea_actual)
-                linea_actual = palabra
+    for palabra in palabras:
+        test_linea = linea_actual + ' ' + palabra if linea_actual else palabra
+        if stringWidth(test_linea, font_name, font_size) <= ancho_max:
+            linea_actual = test_linea
+        else:
+            if linea_actual:
+                lineas.append(linea_actual)
+            # Si una sola palabra es más ancha que la caja, la corta
+            while stringWidth(palabra, font_name, font_size) > ancho_max and len(palabra) > 1:
+                # Corta letra por letra hasta que quepa
+                corte = ''
+                for ch in palabra:
+                    if stringWidth(corte + ch, font_name, font_size) <= ancho_max:
+                        corte += ch
+                    else:
+                        break
+                lineas.append(corte)
+                palabra = palabra[len(corte):]
+            linea_actual = palabra
 
-        if linea_actual:
-            lineas.append(linea_actual)
+    if linea_actual:
+        lineas.append(linea_actual)
 
-        altura_total = len(lineas) * (font_size * 1.2) # 1.2 = interlineado
+    # 2. Si no cabe en ALTO, corta las líneas de abajo, NO baja el font_size
+    interlineado = font_size * 1.2
+    max_lineas = int(alto_max // interlineado) if interlineado > 0 else 1
+    if max_lineas < 1:
+        max_lineas = 1
 
-        if altura_total <= alto_max and all(stringWidth(l, font_name, font_size) <= ancho_max for l in lineas):
-            return font_size, lineas
+    if len(lineas) > max_lineas:
+        lineas = lineas[:max_lineas]
+        # Le pone ... a la última línea si la cortó
+        if lineas:
+            ultima = lineas[-1]
+            while stringWidth(ultima + '...', font_name, font_size) > ancho_max and len(ultima) > 0:
+                ultima = ultima[:-1]
+            lineas[-1] = ultima + '...'
 
-        font_size -= 1
+    return font_size, lineas
 
-    # Si no cupo, corta con...
-    p.setFont(font_name, min_font)
-    if stringWidth(texto, font_name, min_font) > ancho_max:
-        while stringWidth(texto + '...', font_name, min_font) > ancho_max and len(texto) > 0:
-            texto = texto[:-1]
-        return min_font, [texto + '...' if texto else '']
-
-    return min_font, [texto]
-
-def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
+def _dibujar_elementos_pdf(p, plantilla, datos_empleado, h, persona=None):
     """Función auxiliar para dibujar elementos. w=ancho, h=alto del carnet"""
+
+    # Orden de dibujo: 0 = fondo, 1 = en medio, 2 = frente
+    def orden_dibujo(elem):
+        if elem.tipo == 'shape':
+            return 0  # triangulo, rectangulo, circulo, estrella -> FONDO
+        if elem.tipo in ['fondo', 'background', 'imagen']:
+            return 1  # imagen de fondo -> después de shapes
+        if elem.tipo in ['logo', 'photo', 'signature', 'qr', 'barcode']:
+            return 2  # logo, foto, firma, qr -> FRENTE
+        return 3  # texto, text_field, nombre, etc -> AL FRENTE DE TODO
+    plantilla = sorted(list(plantilla), key=orden_dibujo)
     
     for elem in plantilla:
         x = (elem.x / 10) * mm
         y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
         ancho = (elem.width / 10) * mm
         alto = (elem.height / 10) * mm
-        
-        # Color de fondo
-        if elem.background_color and elem.background_color!= '' and elem.tipo != 'shape':
+
+        # Si es imagen / logo / foto / firma / qr / barcode / shape / fondo
+        # NO dibuja texto después
+        es_solo_dibujo = elem.tipo in ['logo', 'photo', 'signature', 'qr', 'barcode', 'shape', 'imagen', 'fondo', 'background']
+
+        # Color de fondo - SOLO si es texto, no si es shape (shape ya tiene su fill)
+        if elem.background_color and elem.background_color != '' and elem.tipo != 'shape':
             p.setFillColor(HexColor(elem.background_color))
             p.rect(x, y, ancho, alto, fill=1, stroke=0)
-        
+
         # FUENTE
         font_name = elem.font_family or 'Helvetica'
         if elem.font_weight == 'bold':
@@ -320,25 +349,23 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
         except:
             font_name = 'Helvetica'
             p.setFont('Helvetica', elem.font_size)
-        
-            # Texto a mostrar
+
+        # Texto a mostrar
         texto = ""
-       
-        if elem.tipo in datos_empleado:            
+
+        if elem.tipo in datos_empleado:
             texto = datos_empleado[elem.tipo]
-            
+
         elif elem.tipo == 'text_field':
-            #print(f'datos field, {elem.texto_fijo}')
             texto = elem.texto_fijo or "-"
+
         elif elem.tipo == 'imagen' and elem.imagen:
             p.drawImage(elem.imagen.path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
         if elem.tipo == 'logo':
             logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'logo_default.png')
-            
             if persona and persona.company.logo:
                 logo_path = persona.company.logo.path
-
             if os.path.exists(logo_path):
                 p.drawImage(logo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True)
 
@@ -347,53 +374,42 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
                 photo_path = persona.photo.path
             else:
                 photo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'photo_default.png')
-
             if os.path.exists(photo_path):
-                 p.drawImage(photo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
+                p.drawImage(photo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
             else:
-                # Fallback: si ni el default existe, dibuja recuadro gris
                 p.setStrokeColor(colors.grey)
                 p.setLineWidth(1)
                 p.rect(x, y, ancho, alto, stroke=1, fill=0)
                 p.setFillColor(HexColor('#999999'))
                 p.setFont('Helvetica', 8)
-                p.drawCentredString(x + ancho/2, y + alto/2, "NO PHOTO")      
+                p.drawCentredString(x + ancho/2, y + alto/2, "NO PHOTO")
 
         elif elem.tipo == 'signature':
             if persona and persona.signature:
-                # Si la persona tiene firma
                 signature_path = persona.signature.path
             else:
-                # Si no tiene firma, usa la imagen por defecto
                 signature_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'signature_default.png')
-
             if os.path.exists(signature_path):
                 p.drawImage(signature_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
             else:
-                # Fallback: si ni el default existe, dibuja recuadro gris
                 p.setStrokeColor(colors.grey)
                 p.setLineWidth(1)
                 p.rect(x, y, ancho, alto, stroke=1, fill=0)
                 p.setFillColor(HexColor('#999999'))
                 p.setFont('Helvetica', 8)
-                p.drawCentredString(x + ancho/2, y + alto/2, "NO SIGNATURE")            
+                p.drawCentredString(x + ancho/2, y + alto/2, "NO SIGNATURE")
 
-        elif elem.tipo == 'barcode' and persona:    
-            #guardar el barcode
+        elif elem.tipo == 'barcode' and persona:
             if persona.barcode_data:
-                barcode_file = generate_barcode_image(persona.barcode_data, persona.barcode_type or 'code128',False)
+                barcode_file = generate_barcode_image(persona.barcode_data, persona.barcode_type or 'code128', False)
                 p.drawImage(ImageReader(barcode_file), x, y, width=ancho, height=alto)
-            #if barcode_file:                   
-               #persona.barcode_image.save(f'barcode_{persona.id}_{persona.barcode_type}.png', barcode_file)             
         elif elem.tipo == 'barcode' and not persona:
             barcode_file = generate_barcode_image(datos_empleado['code'], 'code128')
             p.drawImage(ImageReader(barcode_file), x, y, width=ancho, height=alto)
-        elif elem.tipo == 'qr' and persona:               
-            # Ahora solo usa el qr_code guardado en la persona
+        elif elem.tipo == 'qr' and persona:
             if persona.qr_code:
                 p.drawImage(persona.qr_code.path, x, y, width=ancho, height=alto)
             else:
-                # Fallback: genera con card_number si no hay imagen
                 qr = qrcode.QRCode(box_size=2, border=1)
                 qr.add_data(persona.card_number)
                 qr.make(fit=True)
@@ -411,37 +427,32 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
             img.save(img_buf, format='PNG')
             img_buf.seek(0)
             p.drawImage(ImageReader(img_buf), x, y, width=ancho, height=alto)
-        #nuevo
+
         elif elem.tipo == 'shape':
-            
             fill = elem.fill_color or '#ff0000'
-            opacity = elem.opacity or 1.0
+            opacity = elem.opacity if elem.opacity is not None else 1.0
             border_color = elem.border_color or '#000000'
             border_width = elem.border_width or 0
 
-            # Aplica opacidad
             p.saveState()
             p.setFillAlpha(opacity)
             p.setStrokeAlpha(opacity)
-
             p.setFillColor(HexColor(fill))
             p.setStrokeColor(HexColor(border_color))
             p.setLineWidth(border_width)
 
             if elem.figura_tipo == 'circulo':
-                p.ellipse(x, y, x+ancho, y+alto, stroke=1 if border_width>0 else 0, fill=1)
+                p.ellipse(x, y, x+ancho, y+alto, stroke=1 if border_width > 0 else 0, fill=1)
             elif elem.figura_tipo in ['cuadrado', 'rectangulo']:
-                p.rect(x, y, ancho, alto, stroke=1 if border_width>0 else 0, fill=1)
+                p.rect(x, y, ancho, alto, stroke=1 if border_width > 0 else 0, fill=1)
             elif elem.figura_tipo == 'triangulo':
                 path = p.beginPath()
                 path.moveTo(x + ancho/2, y + alto)
                 path.lineTo(x, y)
                 path.lineTo(x + ancho, y)
                 path.close()
-                p.drawPath(path, stroke=1 if border_width>0 else 0, fill=1)
+                p.drawPath(path, stroke=1 if border_width > 0 else 0, fill=1)
             elif elem.figura_tipo == 'estrella':
-                # Estrella de 10 puntos
-                #print(f'figura {elem.figura_tipo} ')
                 import math
                 path = p.beginPath()
                 cx, cy = x + ancho/2, y + alto/2
@@ -457,15 +468,16 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
                     else:
                         path.lineTo(px, py)
                 path.close()
-                p.drawPath(path, stroke=1 if border_width>0 else 0, fill=1)
-
+                p.drawPath(path, stroke=1 if border_width > 0 else 0, fill=1)
             p.restoreState()
-        #end nuevo
-        else:
-            # Textos con auto-ajuste           
-            p.setFillColor(HexColor(elem.color or "#000000"))
 
-        # Ajusta tamaño y divide en líneas
+        # Si es imagen/shape, NO dibujesse dibuja el texto
+            continue
+
+        # Solo para textos 
+        p.setFillColor(HexColor(elem.color or "#000000"))
+
+        # Ajusta solo por ANCHO, respeta tu font_size
         font_size_final, lineas = ajustar_texto_a_caja(
             p, texto, font_name, elem.font_size, ancho - 4, alto - 4
         )
@@ -473,13 +485,12 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado,  h, persona=None):
         p.setFont(font_name, font_size_final)
         interlineado = font_size_final * 1.2
 
-        # Calcular Y inicial para centrar verticalmente
+        # Centrado vertical dentro del marco (height = marco)
         altura_total = len(lineas) * interlineado
         y_inicial = y + alto - 2 - (alto - altura_total) / 2
 
         for i, linea in enumerate(lineas):
             y_linea = y_inicial - (i * interlineado)
-
             if elem.text_align == 'center':
                 p.drawCentredString(x + ancho/2, y_linea, linea)
             elif elem.text_align == 'right':
