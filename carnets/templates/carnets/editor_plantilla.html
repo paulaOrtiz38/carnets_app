@@ -187,24 +187,24 @@ header.toolbar select{
             <button class="delete-btn" onclick="eliminarElemento({{ elem.id }}, this)">×</button>
 
             {% if elem.tipo == 'photo' or elem.tipo == 'logo' %}
-                <div style="background:#ddd; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">{{ elem.get_tipo_display }}</div>
+                <div style="background:#ddd; width:100%; z-index: 2; height:100%; display:flex; align-items:center; justify-content:center; font-size:12px;">{{ elem.get_tipo_display }}</div>
             {% elif elem.tipo == 'qr' %}
-                <div style="background:#4b5d8d; color:#fff; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>
+                <div style="background:#4b5d8d; color:#fff; width:100%; height:100%; z-index: 2; display:flex; align-items:center; justify-content:center; font-size:10px;">QR</div>
             {% elif elem.tipo == 'barcode' %}
-                <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%;"></div>
+                <div style="background:repeating-linear-gradient(90deg,#000,#000 2px,#fff 2px,#fff 4px); width:100%; height:100%; z-index: 2;"></div>
             {% elif elem.tipo == 'signature' %}
-                <div style="background:#ddd; color:#000; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px;">Signature</div>                        
+                <div style="background:#ddd; color:#000; width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px; z-index: 2;">Signature</div>                        
             {% elif elem.tipo == 'shape' %}
                 {% if elem.figura_tipo == 'circulo' %}
-                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; border-radius:50%; background:{{ elem.fill_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
+                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; z-index: 0; border-radius:50%; background:{{ elem.fill_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
                 {% elif elem.figura_tipo == 'cuadrado' or elem.figura_tipo == 'rectangulo' %}
-                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.fill_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
+                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; z-index: 0; background:{{ elem.fill_color|default:'#ff0000' }}; border:{{ elem.border_width|default:0 }}px solid {{ elem.border_color|default:'#000000' }};"></div>
                 {% elif elem.figura_tipo == 'triangulo' %}
-                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.fill_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></div>
+                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; z-index: 0; background:{{ elem.fill_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></div>
                 {% elif elem.figura_tipo == 'estrella' %}
-                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.fill_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);"></div>
+                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; z-index: 0; background:{{ elem.fill_color|default:'#ff0000' }}; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);"></div>
                 {% else %}
-                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; background:{{ elem.fill_color|default:'#ff0000' }};"></div>
+                <div class="elemento-draggable figura" data-id="{{ elem.id }}" style="width:100%; height:100%; z-index: 0; background:{{ elem.fill_color|default:'#ff0000' }};"></div>
                 {% endif %}
             {% else %}
                 {{ elem.texto_fijo|default:elem.get_tipo_display }}
@@ -213,7 +213,7 @@ header.toolbar select{
         {% endif %}
         {% endfor %}
     </div>
-    <div class="info-canvas">Cara: {{ cara_actual|default:"front" }} | CR80 estándar</div>
+    <div class="info-canvas">Side: {{ cara_actual|default:"front" }} | CR80 standar</div>
   </div>
 
   <!-- PROPIEDADES -->
@@ -278,8 +278,7 @@ header.toolbar select{
         <label>Border Width: <span id="border-width-val">0</span>px</label>
         <input type="range" id="figura-border-width" min="0" max="10" value="0">
         <label>Opacity: <span id="opacity-val">100</span>%</label>
-        <input type="range" id="figura-opacity" min="0" max="100" value="100"><!-- 
-        <button onclick="savePropFigure()" class="btn-primary">Apply</button> -->
+        <input type="range" id="figura-opacity" min="0" max="100" value="100">
     </div>
    
 </div>
@@ -438,11 +437,6 @@ header.toolbar select{
         .on('dragend resizeend', function (event) { guardarPosicion(event.target); });
     }
 
-    function savePropFigure() {
-        if (!elementoSeleccionado) return;
-        const tipo = elementoSeleccionado.dataset.tipo;
-        //GUARDAS SOLO LAS PROPIEDADES DEL ELEMENTO FIGURA
-    }
     //agregar las propiedades de la figura
     function aplicarPropiedades() {
         if (!elementoSeleccionado) return;

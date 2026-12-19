@@ -4,15 +4,15 @@ from .models import Company
 @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
   # Configuración de listado
-    list_display = ['name', 'contact_email',  'is_active']
+    list_display = ['name', 'contact_email',  'is_active','subscription_start']
     list_filter = ['is_active', 'is_verified']
     search_fields = ['name', 'contact_email']
     list_per_page = 25
-    actions = ['activate_companies', 'deactivate_companies']
+    actions = ['activate_companies', 'desactivate_companies']
 
 # Campos de solo lectura (siempre)
     readonly_fields = [
-        'created_at', 'updated_at'
+        'created_at', 'updated_at','subscription_start'
     ]
 
     
@@ -27,9 +27,7 @@ class CompanyAdmin(admin.ModelAdmin):
         }),
         ('Suscription', {
             'fields': (
-                'subscription_plan', 
-                'subscription_start',  # Solo lectura
-                'subscription_end'
+                'subscription_plan',                 
             ),
             'classes': ('collapse',),
         }),
@@ -56,10 +54,10 @@ class CompanyAdmin(admin.ModelAdmin):
         self.message_user(request, f'{updated} company actives.')
     activate_companies.short_description = "Active seleted companies"
     
-    def deactivate_companies(self, request, queryset):
+    def desactivate_companies(self, request, queryset):
         updated = queryset.update(is_active=False)
         self.message_user(request, f'{updated} Company inactive.')
-    deactivate_companies.short_description = "Inactive seleted companies"
+    desactivate_companies.short_description = "Inactive seleted companies"
     
     # Prepopulate slug field
     prepopulated_fields = {

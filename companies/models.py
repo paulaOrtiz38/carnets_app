@@ -32,8 +32,8 @@ class Company(models.Model):
         default='free',
         verbose_name="Suscription Plan"
     )
-    subscription_start = models.DateField(auto_now_add=True, verbose_name="Inicio de suscripción")
-    subscription_end = models.DateField(null=True, blank=True, verbose_name="Fin de suscripción")
+    subscription_start = models.DateField(auto_now_add=True, verbose_name="Start suscription")
+    subscription_end = models.DateField(null=True, blank=True, verbose_name="End de suscription")
 
     is_active = models.BooleanField('Active', default=True)
     is_verified = models.BooleanField('Verified', default=False)
