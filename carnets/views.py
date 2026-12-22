@@ -251,7 +251,7 @@ import os
 from django.conf import settings
 from carnets.utils import generate_barcode_image, generar_imagen_carnet
 
-def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
+def ajustar_texto_a_cajaOriginal(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
     """
     Respeta el font_size asignado en el editor.
     El ALTO es solo el marco - si no cabe, corta las líneas que no caben.
@@ -307,6 +307,66 @@ def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto
 
     return font_size, lineas
 
+def ajustar_texto_a_caja(p, texto, font_name, font_size_inicial, ancho_max, alto_max):
+    """
+    Reduce la letra hasta que el texto quepa en la caja.
+    No corta el texto, lo achica.
+    Ejemplo: font_size 20, nombre muy largo -> baja a 16, 14, 12 hasta que quepa.
+    """
+    if not texto:
+        return font_size_inicial, []
+
+    font_size = font_size_inicial
+    min_font = 6  # lo más chico que puede bajar
+
+    while font_size >= min_font:
+        p.setFont(font_name, font_size)
+
+        # Parte en líneas por ancho con este font_size
+        lineas = []
+        palabras = texto.split(' ')
+        linea_actual = ''
+
+        for palabra in palabras:
+            test_linea = linea_actual + ' ' + palabra if linea_actual else palabra
+            if stringWidth(test_linea, font_name, font_size) <= ancho_max:
+                linea_actual = test_linea
+            else:
+                if linea_actual:
+                    lineas.append(linea_actual)
+                linea_actual = palabra
+
+        if linea_actual:
+            lineas.append(linea_actual)
+
+        # ¿Cabe en alto y en ancho?
+        altura_total = len(lineas) * (font_size * 1.2)
+        cabe_ancho = all(stringWidth(l, font_name, font_size) <= ancho_max for l in lineas)
+
+        if altura_total <= alto_max and cabe_ancho:
+            return font_size, lineas
+
+        # No cupo, baja 1 punto y vuelve a intentar
+        font_size -= 1
+
+    # Si ni con 6 cupo, regresa con 6 partido en líneas, sin cortar
+    p.setFont(font_name, min_font)
+    lineas = []
+    palabras = texto.split(' ')
+    linea_actual = ''
+    for palabra in palabras:
+        test_linea = linea_actual + ' ' + palabra if linea_actual else palabra
+        if stringWidth(test_linea, font_name, min_font) <= ancho_max:
+            linea_actual = test_linea
+        else:
+            if linea_actual:
+                lineas.append(linea_actual)
+            linea_actual = palabra
+    if linea_actual:
+        lineas.append(linea_actual)
+
+    return min_font, lineas
+
 def _dibujar_elementos_pdf(p, plantilla, datos_empleado, h, persona=None):
     """Función auxiliar para dibujar elementos. w=ancho, h=alto del carnet"""
 
@@ -320,7 +380,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, h, persona=None):
             return 2  # logo, foto, firma, qr -> FRENTE
         return 3  # texto, text_field, nombre, etc -> AL FRENTE DE TODO
     plantilla = sorted(list(plantilla), key=orden_dibujo)
-    
+
     for elem in plantilla:
         x = (elem.x / 10) * mm
         y = h - ((elem.y / 10) * mm) - ((elem.height / 10) * mm)
@@ -375,7 +435,7 @@ def _dibujar_elementos_pdf(p, plantilla, datos_empleado, h, persona=None):
             else:
                 photo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'photo_default.png')
             if os.path.exists(photo_path):
-                p.drawImage(photo_path, x, y, width=ancho, height=alto, preserveAspectRatio=True, mask='auto')
+                p.drawImage(photo_path, x, y, width=ancho, height=alto,  mask='auto')
             else:
                 p.setStrokeColor(colors.grey)
                 p.setLineWidth(1)
